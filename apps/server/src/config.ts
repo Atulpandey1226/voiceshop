@@ -23,6 +23,8 @@ const Env = z.object({
   AI_PROVIDER: z.enum(['none', 'groq', 'gemini']).default('none'),
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().optional(),
+  /** Testing only: sign up and sign in with number + PIN; OTP is switched off. Refused in production, where a short PIN alone is too weak. */
+  PIN_LOGIN: z.enum(['true', 'false']).default('false'),
   NEW_DEVICE_COOLOFF_HOURS: z.coerce.number().min(0).max(168).default(24),
   ACCOUNT_DELETE_WAIT_DAYS: z.coerce.number().int().min(0).max(60).default(7),
   STATIC_DIR: z.string().optional(),
@@ -42,6 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.SMS_PROVIDER === 'gchat' && !c.GCHAT_WEBHOOK_URL) throw new Error('SMS_PROVIDER=gchat needs GCHAT_WEBHOOK_URL');
   if (c.AI_PROVIDER !== 'none' && !c.AI_API_KEY) throw new Error('AI_PROVIDER needs AI_API_KEY');
   if (c.NODE_ENV === 'production') {
+    if (c.PIN_LOGIN === 'true') throw new Error('PIN_LOGIN is for testing only');
     if (c.SMS_PROVIDER === 'webhook' && !c.SMS_WEBHOOK_URL!.startsWith('https://')) throw new Error('SMS_WEBHOOK_URL must be https in production');
     if (c.SMS_PROVIDER === 'console' || c.SMS_PROVIDER === 'capture' || c.SMS_PROVIDER === 'gchat') throw new Error('SMS_PROVIDER must be a real provider in production');
     if (!c.PUBLIC_ORIGIN.startsWith('https://')) throw new Error('PUBLIC_ORIGIN must be https in production');

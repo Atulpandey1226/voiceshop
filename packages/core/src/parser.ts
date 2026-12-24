@@ -80,6 +80,8 @@ export const INTENT_RISK: Record<Intent, 'none' | 'low' | 'medium' | 'high'> = {
 /** Words that end a spoken list (checked at the end of a phrase, after normalise()). */
 // Hindi voice mode writes English words in Devanagari: डन → "dan", ऐड करो → "aid karo", लिस्ट हो गई → "list ho gaee".
 export const LIST_DONE = /(?:^|\s)(done|dan|list done|list dan|list ho gayi|list ho gai|list ho gaee|list ho gayee|list hogayi|list khatam|bas list|likh lo|likh do|likh lijiye|(?:add|aid|ed) kar(?:o| do)|ok list|okay list|oke list)$/;
+/** The LIST_DONE words that also mean "now take the payment"; "likh lo" and "add karo" only add. */
+export const LIST_CHECKOUT = /(?:^|\s)(done|dan|list done|list dan|list ho gayi|list ho gai|list ho gaee|list ho gayee|list hogayi|list khatam|bas list|ok list|okay list|oke list)$/;
 /** Throw away the waiting list. */
 export const LIST_CANCEL = /^(cancel|list cancel|galat|galat hai|mita do|mitao|list hatao|hatao sab|sab hatao|clear list)$/;
 
@@ -106,6 +108,7 @@ const FILLER = new Set(
     'please', 'plz', 'bhaiya', 'bhai', 'bhaiyya', 'jara', 'zara', 'wala', 'wali', 'vala', 'vali', 'add', 'daalo',
     'dalo', 'dal', 'likho', 'likh', 'bill', 'mein', 'me', 'main', 'mai', 'ek_', 'of', 'the', 'a', 'an', 'some',
     'give', 'me_', 'to', 'aap', 'ap', 'hai', 'he', 'tha', 'karo', 'lo', 'le', 'lena', 'liye', 'sath',
+    'sirf', 'sirph', 'theek', 'thik', 'accha', 'acha', 'haan', 'bas', 'ok', 'okay', 'matlab', 'suno', 'dekho', 'chalo', 'mujhe', 'humko',
   ].map((w) => squash(w)),
 );
 
@@ -520,10 +523,53 @@ function periodOrDefault(t: string, d: Period): Period {
   return p === 'today' ? d : p;
 }
 
+const words = (s: string) => new Set(s.split(' '));
+const PAY_WORD = words('payment pay bhugtan');
+const PAY_MODE: Record<string, 'PAY_UPI' | 'PAY_CASH' | 'PAY_CARD' | 'PAY_CREDIT'> = {
+  upi: 'PAY_UPI', qr: 'PAY_UPI', scan: 'PAY_UPI', scanner: 'PAY_UPI', online: 'PAY_UPI', cash: 'PAY_CASH', card: 'PAY_CARD',
+  udhaar: 'PAY_CREDIT', udhar: 'PAY_CREDIT', khaate: 'PAY_CREDIT', khate: 'PAY_CREDIT',
+};
+const PAY_VERB = words('karunga karungi karenge karega karegi karna karo karta karti karte dunga dungi denge dega degi dena deta kiya diya done');
+const PAY_FILLER = words('theek thik hai ok okay accha acha haan bas main mai mein me hum ham to ab abhi chalo bhaiya bhai aur and ye yeh iska iski is bill ka ki ke se par pe hi code kar karke paise paisa rs sab poora pura raha rahe rahi hun hoon hu ho gaya gayi lo le de leta chahta chahte ,');
+
+/**
+ * Words about paying at the end of a sentence: "theek hai main QR se payment karunga", "do kilo atta aur UPI se dunga".
+ * `before` is what was said ahead of them. Null when the sentence is not about paying this bill.
+ */
+function splitPayment(t: string): { before: string; pay: Command } | null {
+  const toks = t.split(' ');
+  let at = toks.length;
+  const aboutPaying = (w: string) => PAY_WORD.has(w) || PAY_VERB.has(w) || PAY_FILLER.has(w) || !!PAY_MODE[w];
+  while (at > 0 && aboutPaying(toks[at - 1]!)) at--;
+  const said = toks.slice(at);
+  const hasPay = said.some((w) => PAY_WORD.has(w));
+  let mode = said.map((w) => PAY_MODE[w]).filter(Boolean).pop();
+  // Chrome often writes "QR se" as "कर से"
+  if (!mode && (hasPay || said.some((w) => /^(?:d|kar)(?:unga|ungi|enge)$/.test(w))) && /\bkar se\b/.test(said.join(' '))) mode = 'PAY_UPI';
+  if (!hasPay && !(mode && said.some((w) => PAY_VERB.has(w)))) return null;
+  const before = toks.slice(0, at).join(' ').replace(/[\s,]+$/, '');
+  if (/\b(ne|ko)\b/.test(before) || (mode === 'PAY_CREDIT' && before)) return null; // khata sentences name a customer
+  if (before && before.split(' ').every((w) => isNumberWord(w) || /^(rs|ka|ke|note|wala)$/.test(w))) {
+    const paise = mode === 'PAY_CASH' ? amountIn(before) : undefined;
+    return { before: '', pay: paise ? { intent: 'PAY_CASH', tenderedPaise: paise } : { intent: mode ?? 'COMPLETE_BILL' } };
+  }
+  return { before, pay: { intent: mode ?? 'COMPLETE_BILL' } };
+}
+
 export function parseCommand(raw: string): ParseResult {
   const normalized = normalise(String(raw ?? '').slice(0, MAX_INPUT));
   let t = normalized.replace(/\s*,\s*$/, '').trim();
   const commands: Command[] = [];
+
+  if (/\b(payment|pay)\b.*\b(nahi|mat)\b/.test(t)) return { normalized, commands: [{ intent: 'DENY' }], confidence: 0.8 };
+  const paying = splitPayment(t);
+  if (paying) {
+    const first = paying.before ? parseCommand(paying.before) : null;
+    const ahead = first?.commands.filter((c) => !['UNKNOWN', 'CONFIRM', 'COMPLETE_BILL'].includes(c.intent)) ?? [];
+    // "bijli ka bill 1500 payment kiya" pays an expense, not the customer's bill
+    if (ahead.some((c) => c.intent === 'EXPENSE' || c.intent === 'CREDIT_PAYMENT')) return { normalized, commands: ahead, confidence: 0.9 };
+    return { normalized, commands: [...ahead, paying.pay], confidence: first?.confidence ?? 0.9 };
+  }
 
   // Trailing "... complete karo" / "... bas itna" after items
   const tail = /(?:^|\s)(complete(?:\s+karo)?|bas itna|bill banao|bill bana do|ho gaya)$/.exec(t);

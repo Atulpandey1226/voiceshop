@@ -82,6 +82,7 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bmil+[ie]*\s+l\b/g, ' ml '],
   [/\bpiece\b|\bpieces\b|\bpcs\b|\bpc\b|\bpis\b|\bpees\b|\bnag\b|\bpeace\b/g, ' pcs '],
   [/\bphone\s*pe\b|\bgoogle\s*(?:pay|pe)\b|\bg\s*pay\b|\bpay\s*tm\b|\byupiai\b|\byupi\b|\bu\s*p\s*i\b/g, ' upi '],
+  [/\bq\s+r\b|\bkyoo\s*aar\b|\bkyu\s*aar\b/g, ' qr '],
   [/\bkaish\b|\bkesh\b|\bnakad\b|\bnaqad\b/g, ' cash '],
   [/\bkar\s+do\b|\bkardo\b|\bkar\s+dijiye\b|\bkariye\b|\bkaro\b/g, ' karo '],
   [/\bcomplete\b|\bkamplit\b|\bkampleet\b|\bcomplit\b|\bkanpleet\b|\bkampleat\b/g, ' complete '],

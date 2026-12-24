@@ -54,7 +54,7 @@ describe('every spoken item is kept', () => {
             if (!p || p.qty.milli !== 2000 || !m || m.kind === 'unknown' || (m.kind === 'ok' && m.id !== i.name)) bad.push(text);
           }
       expect(bad).toEqual([]);
-    });
+    }, 20_000); // every name against every item: about 100,000 comparisons
 });
 
 describe('joinHeard (pauses)', () => {

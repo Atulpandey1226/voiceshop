@@ -2,8 +2,8 @@
 // Voice text goes through the shared parser in packages/core (parseCommand → resolveQty), see docs/voice.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  computeBill, costPerBaseUnit, LIST_CANCEL, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, pickTranscript, resolveQty, schemas, unitLooksMissing,
-  type CatalogueEntry, type Command, type ItemPhrase,
+  computeBill, costPerBaseUnit, LIST_CANCEL, LIST_CHECKOUT, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, pickTranscript, resolveQty, schemas, unitLooksMissing,
+  type CatalogueEntry, type Command, type ItemPhrase, type QtyResult,
 } from '@voiceshop/core';
 import { api, ApiError, newId } from '../../api';
 import { Button, ErrorText, Icon, Modal, qtyText, rs } from '../../ui';
@@ -24,6 +24,20 @@ type Pending =
   | { kind: 'unknown'; phrase: ItemPhrase; rest: Command[] }
   | { kind: 'qty'; phrase: ItemPhrase; item: Item; message: string; rest: Command[] }
   | { kind: 'review'; rows: ReviewRow[]; rest: Command[] };
+
+/** Why a quantity cannot be used, in the shop's language. */
+function qtyProblem(code: Extract<QtyResult, { ok: false }>['code'], item: Item): string {
+  const sold = { pcs: 'piece', kg: 'kilo', l: 'litre' }[item.unit];
+  if (code === 'UNIT_MISMATCH') return `yeh ${sold} mein bikta hai. Kitne ${sold}?`;
+  if (code === 'WHOLE_PIECES') return 'yeh poore piece mein bikta hai. Kitne piece?';
+  if (code === 'NEED_PACK_SIZE') return `ek packet / peti mein kitna aata hai, yeh set nahi hai. Kitne ${sold}?`;
+  if (code === 'NO_PRICE') return 'daam set nahi hai.';
+  if (code === 'AMOUNT_TOO_SMALL') return 'itne rupaye mein ek piece nahi aata.';
+  if (code === 'QTY_TOO_LARGE') return 'itna zyada nahi ho sakta.';
+  return `kitna ${sold}?`;
+}
+
+const isCheckout = (c: Command) => c.intent === 'COMPLETE_BILL' || c.intent.startsWith('PAY_');
 
 export default function Billing({ me }: { me: Me }) {
   const shop = me.current_shop!;
@@ -118,7 +132,7 @@ export default function Billing({ me }: { me: Me }) {
     }
     const q = resolveQty(p.qty, it);
     if (!q.ok) {
-      say(`${it.name}: ${q.message}`);
+      say(`${it.name}: ${qtyProblem(q.code, it)}`);
       return null;
     }
     return { it, q };
@@ -126,7 +140,7 @@ export default function Billing({ me }: { me: Me }) {
 
   const addPhrase = (d: Draft, p: ItemPhrase, item: Item): Draft | string => {
     const q = resolveQty(p.qty, item);
-    if (!q.ok) return `${item.name}: ${q.message}`;
+    if (!q.ok) return `${item.name}: ${qtyProblem(q.code, item)}`;
     const lines = [...d.lines];
     const i = lines.findIndex((l) => l.item_id === item.id && l.price_paise === item.price_paise);
     if (i >= 0) lines[i] = { ...lines[i]!, qty_milli: lines[i]!.qty_milli + q.qty_milli };
@@ -208,7 +222,7 @@ export default function Billing({ me }: { me: Me }) {
           const li = item ? d.lines.findIndex((l) => l.item_id === item.id) : -1;
           if (!item || li < 0) { say(`${c.item} bill mein nahi hai.`); break; }
           const q = resolveQty(c.qty, item);
-          if (!q.ok) { say(q.message); break; }
+          if (!q.ok) { say(`${item.name}: ${qtyProblem(q.code, item)}`); break; }
           const setTo = { ...d, lines: d.lines.map((l, i) => (i === li ? { ...l, qty_milli: q.qty_milli } : l)) };
           if (unitLooksMissing(c.qty, item) || needsSanityConfirm({ qty_milli: q.qty_milli })) {
             setDraft(d);
@@ -474,8 +488,16 @@ export default function Billing({ me }: { me: Me }) {
     if (!settings.ai_enabled) return false;
     setThinking((thinkingRef.current = true));
     try {
-      const r = await api<{ items: Array<{ said: string; item_id: string | null; qty: ItemPhrase['qty'] | null }> }>('POST', '/ai/voice', { text: text.slice(0, 1000) });
-      if (!r.items.length) return false;
+      const r = await api<{ pay: 'none' | 'any' | PayMode; items: Array<{ said: string; item_id: string | null; qty: ItemPhrase['qty'] | null }> }>('POST', '/ai/voice', { text: text.slice(0, 1000) });
+      const pays = r.pay !== 'none';
+      if (pays && !rest.some(isCheckout)) rest = [...rest, { intent: r.pay === 'any' ? 'COMPLETE_BILL' : `PAY_${r.pay.toUpperCase() as Uppercase<PayMode>}` }];
+      // goods said with an amount must never be lost just because the AI heard only the payment
+      const counted = phrases.filter((p) => p.qty.milli !== undefined || p.qty.amountPaise !== undefined);
+      if (!r.items.length && !(pays && counted.length)) {
+        if (!pays || pendingRef.current) return false;
+        await run(rest);
+        return true;
+      }
       const row = (said: string, item: Item | undefined, qty: ItemPhrase['qty'] | null): ReviewRow => {
         const q = item && qty ? resolveQty(qty, item) : undefined;
         const odd = !!item && !!qty && unitLooksMissing(qty, item); // "500 doodh" must not become 500 L
@@ -495,7 +517,9 @@ export default function Billing({ me }: { me: Me }) {
         if (!same) rows.push(sure);
         else if (sure.qty && rows.filter((x) => x.item_id === item.id).length === 1) same.qty = sure.qty;
       }
-      for (const p of phrases) if (rows.length < phrases.length && !rows.some((x) => x.said === p.query)) rows.push(row(p.query, undefined, p.qty));
+      // when they also talked about paying, a phrase without an amount is that talk, not a lost item
+      const expected = pays ? counted : phrases;
+      for (const p of expected) if (rows.length < expected.length && !rows.some((x) => x.said === p.query)) rows.push(row(p.query, undefined, p.qty));
       if (pendingRef.current) return false;
       setPending({ kind: 'review', rows, rest });
       say('Maine yeh samjha. Dekh kar jodiye.');
@@ -528,20 +552,24 @@ export default function Billing({ me }: { me: Me }) {
   };
 
   /** Run one or more texts as a single command list (so the draft threads through all of them). */
-  const handleText = async (...texts: string[]) => {
+  const handleText = (...texts: string[]) => handleAll(texts);
+  /** `then` runs after the texts, once every question about them is answered. */
+  const handleAll = async (texts: string[], then: Command[] = []) => {
     texts = texts.map((t) => t.trim()).filter(Boolean);
     if (!texts.length) return;
     setErr(null);
     setLog((l) => [...l.slice(-60), { who: 'you', text: texts.join(' · ') }]);
-    const cmds = texts.flatMap((t) => parseCommand(t).commands);
+    const cmds = [...texts.flatMap((t) => parseCommand(t).commands), ...then];
     const real = cmds.filter((c) => c.intent !== 'UNKNOWN');
-    const toRun = real.length ? real : cmds.slice(0, 1);
+    let toRun = real.length ? real : cmds.slice(0, 1);
     if (!shopInfo) {
       // the item list is still loading: nothing could be matched yet, so keep the words
       setHeard([...heardRef.current, ...texts]);
       return say('Item list aa rahi hai. Ek second ruk kar "done" boliye.');
     }
     const p = pendingRef.current;
+    // "done" with nothing left to confirm means the bill is ready
+    if (!p && toRun.length === 1 && toRun[0]!.intent === 'CONFIRM' && draftRef.current.lines.length && LIST_CHECKOUT.test(normalise(texts.join(' ')))) toRun = [{ intent: 'COMPLETE_BILL' }];
     const answer = toRun[0]?.intent === 'CONFIRM' || toRun[0]?.intent === 'DENY';
     if (p?.kind === 'choose' && !answer) {
       // saying the name answers the "kaun sa?" card
@@ -567,30 +595,37 @@ export default function Billing({ me }: { me: Me }) {
   };
 
   /** Add the waiting list (plus an optional command said with/after it) to the bill. */
-  const flushHeard = async (extra?: string) => {
+  const flushHeard = async (extra?: string, then: Command[] = []) => {
     const list = joinHeard(heardRef.current, catalogue);
     setHeard([]);
-    await handleText(list, ...(extra ? [extra] : []));
+    await handleAll([list, ...(extra ? [extra] : [])], then);
   };
 
   const handleVoice = async (text: string) => {
     if (!listMode || pendingRef.current) return handleText(text);
     const n = normalise(text);
-    const doneM = LIST_DONE.exec(n);
+    const cmds = parseCommand(text).commands;
+    const doneM = LIST_CHECKOUT.test(n) && cmds.some((c) => c.intent.startsWith('PAY_')) ? null : LIST_DONE.exec(n); // "UPI se payment done" is about paying
     if (doneM) {
       const before = n.slice(0, doneM.index).trim();
       if (before) heardRef.current = [...heardRef.current, before];
       if (!heardRef.current.length) return handleText(text); // nothing waiting: "done" keeps its usual meaning (= haan)
       setLog((l) => [...l.slice(-60), { who: 'app', text: 'List jod raha hoon…' }]);
-      return flushHeard();
+      return flushHeard(undefined, LIST_CHECKOUT.test(n) ? [{ intent: 'COMPLETE_BILL' }] : []);
     }
     if (LIST_CANCEL.test(n) && heardRef.current.length) {
       setHeard([]);
       return say('List hata di. Phir se boliye.');
     }
-    const cmds = parseCommand(text).commands;
     const itemsOnly = cmds.every((c) => c.intent === 'ADD_TO_BILL' || c.intent === 'UNKNOWN');
     if (itemsOnly) {
+      if (paying) {
+        // shop noise must not close the QR; a real item means the bill is not finished yet
+        const isItem = cmds.some((c) => c.intent === 'ADD_TO_BILL' && c.items.some((p) => p.qty.milli !== undefined && matchPhrase(p, catalogue).kind === 'ok'));
+        if (!isItem) return;
+        setPaying(false);
+        say('Theek hai, aur saman jodiye. Phir "done" boliye.');
+      }
       setHeard([...heardRef.current, text]);
       return;
     }
@@ -619,7 +654,9 @@ export default function Billing({ me }: { me: Me }) {
   };
   const cancelPending = (silent = false) => {
     if (autoTimer.current) clearTimeout(autoTimer.current);
-    const rest = pendingRef.current?.rest?.filter((c) => c.intent === 'ADD_TO_BILL') ?? [];
+    // skipping one item still leaves the others, and the payment that was asked for
+    const oneItem = ['unknown', 'choose', 'qty'].includes(pendingRef.current?.kind ?? '');
+    const rest = pendingRef.current?.rest?.filter((c) => c.intent === 'ADD_TO_BILL' || (oneItem && isCheckout(c))) ?? [];
     if (pendingRef.current && !silent) say('Theek hai, nahi kiya.');
     setPending(null);
     pendingRef.current = null;
@@ -721,12 +758,12 @@ export default function Billing({ me }: { me: Me }) {
       {speechSupported() && (
         <label className="list-toggle small">
           <input type="checkbox" checked={listMode} onChange={(e) => { setListMode(e.target.checked); if (!e.target.checked && heardRef.current.length) void flushHeard(); }} />
-          <span>Poori list bolo, phir <strong>"done"</strong> bolo</span>
+          <span>Poori list bolo, phir <strong>"done"</strong> ya <strong>"QR se payment"</strong> bolo</span>
         </label>
       )}
       {heard.length > 0 && (
         <div className="heard" aria-live="polite">
-          <div className="small muted">Sun liya (abhi bill mein nahi). Aur boliye, ya "done" boliye:</div>
+          <div className="small muted">Sun liya (abhi bill mein nahi). Aur boliye. "done" bolne par payment khulega.</div>
           {heard.map((h, i) => (
             <div key={i} className="heard-row">
               <span>{h}</span>
@@ -734,7 +771,7 @@ export default function Billing({ me }: { me: Me }) {
             </div>
           ))}
           <div className="row">
-            <Button onClick={() => void flushHeard()}>✓ Done, bill mein jodo</Button>
+            <Button onClick={() => void flushHeard()}>✓ Bill mein jodo</Button>
             <Button kind="ghost" onClick={() => setHeard([])}>Sab hatao</Button>
           </div>
         </div>
@@ -778,7 +815,7 @@ export default function Billing({ me }: { me: Me }) {
       {pending?.kind === 'unknown' && (
         <QuickAdd
           key={pending.phrase.query}
-          name={pending.phrase.query}
+          phrase={pending.phrase}
           onClose={() => cancelPending()}
           onCreated={async (it) => {
             const { phrase, rest } = pending;

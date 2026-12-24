@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { loadConfig } from '../src/config';
 import { SignJWT } from 'jose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addMember, approval, caller, login, newPhone, ORIGIN, ownerWithShop, refresh, setupApp, type Ctx } from './helpers';
@@ -341,5 +342,67 @@ describe('POST /v1/auth/approve (owner PIN approval)', () => {
   it('requires a shop token', async () => {
     const s = await login(c);
     expect((await caller(c, s)('POST', '/v1/auth/approve', { pin: '4826' })).statusCode).toBe(403);
+  });
+});
+
+describe('PIN login (testing only)', () => {
+  it('is off by default and refused in production', async () => {
+    const o = await ownerWithShop(c);
+    expect((await caller(c)('GET', '/v1/auth/options')).json()).toEqual({ pin_login: false });
+    expect((await caller(c)('POST', '/v1/auth/pin/login', { phone: o.phone, pin: o.pin })).statusCode).toBe(403);
+    const k = 'k'.repeat(44);
+    expect(() => loadConfig({ NODE_ENV: 'production', PIN_LOGIN: 'true', DATABASE_URL: 'x', FIELD_KEY: k, PHONE_PEPPER: k, OTP_PEPPER: k, JWT_PRIVATE_KEY: k })).toThrow('PIN_LOGIN');
+  });
+
+  it('sign-up with a number and PIN; no OTP; an existing account cannot be taken over', async () => {
+    const o = await ownerWithShop(c);
+    c.svc.cfg.PIN_LOGIN = 'true';
+    try {
+      const call = caller(c);
+      const phone = newPhone();
+      expect((await call('POST', '/v1/auth/pin/signup', { phone, pin: '1234' })).statusCode).toBe(400);
+      const r = await call('POST', '/v1/auth/pin/signup', { phone, pin: '9753' });
+      expect(r.statusCode).toBe(200);
+      expect((await caller(c, { access: r.json().access_token })('GET', '/v1/me')).json()).toMatchObject({ user: { has_pin: true }, shops: [] });
+      expect((await call('POST', '/v1/auth/pin/login', { phone, pin: '9753' })).statusCode).toBe(200);
+      expect((await call('POST', '/v1/auth/pin/signup', { phone: o.phone, pin: '9753' })).json().error.code).toBe('ACCOUNT_EXISTS');
+      expect((await call('POST', '/v1/auth/pin/login', { phone: o.phone, pin: o.pin })).statusCode).toBe(200);
+      expect((await call('POST', '/v1/auth/otp/request', { phone })).statusCode).toBe(403);
+    } finally {
+      c.svc.cfg.PIN_LOGIN = 'false';
+    }
+  });
+
+  it('a number added as staff sets its PIN at sign-up and joins that shop', async () => {
+    const o = await ownerWithShop(c);
+    const phone = newPhone();
+    const tok = await approval(c, o, o.pin);
+    expect((await caller(c, o)('POST', '/v1/members', { phone, role: 'staff', name: 'Ramu' }, { 'x-owner-approval': tok })).statusCode).toBeLessThan(300);
+    c.svc.cfg.PIN_LOGIN = 'true';
+    try {
+      const r = await caller(c)('POST', '/v1/auth/pin/signup', { phone, pin: '9753' });
+      expect((await caller(c, { access: r.json().access_token })('GET', '/v1/me')).json().shops).toMatchObject([{ id: o.shopId, role: 'staff' }]);
+    } finally {
+      c.svc.cfg.PIN_LOGIN = 'false';
+    }
+  });
+
+  it('right PIN signs in; wrong PIN and unknown number look the same; 5 wrong tries lock', async () => {
+    const o = await ownerWithShop(c);
+    c.svc.cfg.PIN_LOGIN = 'true';
+    try {
+      const ok = await caller(c)('POST', '/v1/auth/pin/login', { phone: o.phone, pin: o.pin });
+      expect(ok.statusCode).toBe(200);
+      expect(String(ok.headers['set-cookie'])).toContain('HttpOnly');
+      expect((await caller(c, { access: ok.json().access_token })('GET', '/v1/me')).json().user.id).toBe(o.userId);
+      const bad = await caller(c)('POST', '/v1/auth/pin/login', { phone: o.phone, pin: '1357' });
+      const none = await caller(c)('POST', '/v1/auth/pin/login', { phone: newPhone(), pin: '1357' });
+      expect([bad.statusCode, none.statusCode]).toEqual([401, 401]);
+      expect(bad.json()).toEqual(none.json());
+      for (let i = 0; i < 4; i++) await caller(c)('POST', '/v1/auth/pin/login', { phone: o.phone, pin: '1357' });
+      expect((await caller(c)('POST', '/v1/auth/pin/login', { phone: o.phone, pin: o.pin })).statusCode).toBe(423);
+    } finally {
+      c.svc.cfg.PIN_LOGIN = 'false';
+    }
   });
 });

@@ -25,6 +25,7 @@ Always open `localhost:5173` (not `127.0.0.1`). A different address counts as a 
 | Setting | Gives you | Guide |
 |---|---|---|
 | `SMS_PROVIDER=console` (default), `gchat` or `webhook` | Where login codes go: server log, a Google Chat space (testing only), or your SMS webhook | [docs/sms.md](docs/sms.md) |
+| `PIN_LOGIN=true` | Sign up and log in with number + PIN; OTP is off. Testing only: the server refuses to start with it in production | |
 | `AI_PROVIDER=groq` or `gemini`, `AI_API_KEY=` | AI help; the owner also switches it on under More → Dukaan settings | [docs/ai.md](docs/ai.md) |
 
 **Never commit keys or webhook URLs.** They belong only in `apps/server/.env`, which Git ignores. Only the blank [`.env.example`](apps/server/.env.example) is shared. If a key is ever exposed, replace it at the provider.
@@ -84,9 +85,9 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | 333 | Voice parser (incl. a corpus of shop sentences, Devanagari), money and bill maths (property-based), units, permissions |
-| `apps/server` | 148 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
-| `apps/web/e2e` | 73 | The real web app in Chromium at phone size, against the real API and a throwaway database |
+| `packages/core` | 346 | Voice parser (incl. a corpus of shop sentences, Devanagari), money and bill maths (property-based), units, permissions |
+| `apps/server` | 153 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
+| `apps/web/e2e` | 81 | The real web app in Chromium at phone size, against the real API and a throwaway database |
 
 The browser tests drive the app like a shopkeeper: OTP login and PIN, billing by typing and by voice (a fake microphone, Hinglish
 and Devanagari, list mode, "haan" by voice), cash / UPI / card / udhaar with credit limit and owner PIN, hold and resume, undo,

@@ -147,3 +147,16 @@
 {"id":"wd-0147","lang":"hi","text":"इस हफ्ते का मुनाफा","intent":"REPORT","period":"this_week","metric":"profit"}
 {"id":"wd-0148","lang":"hi","text":"बिजली का बिल बारह सौ","intent":"EXPENSE","category":"electricity","amount_paise":120000}
 {"id":"wd-0149","lang":"hi","text":"दूध 68 का कर दो","intent":"PRICE_CHANGE","item":"doodh","price_paise":6800}
+{"id": "wd-0150", "lang": "hi", "text": "ठीक है मैं कर से पेमेंट करूंगा", "intent": "PAY_UPI"}
+{"id": "wd-0151", "lang": "hi", "text": "क्यू आर कोड से पेमेंट करूँगी", "intent": "PAY_UPI"}
+{"id": "wd-0152", "lang": "hinglish", "text": "theek hai main QR se payment karunga", "intent": "PAY_UPI"}
+{"id": "wd-0153", "lang": "hinglish", "text": "phonepe se kar dunga", "intent": "PAY_UPI"}
+{"id": "wd-0154", "lang": "hi", "text": "पेटीएम कर दूंगा", "intent": "PAY_UPI"}
+{"id": "wd-0155", "lang": "hinglish", "text": "cash dunga", "intent": "PAY_CASH"}
+{"id": "wd-0156", "lang": "hinglish", "text": "500 rupaye cash dunga", "intent": "PAY_CASH"}
+{"id": "wd-0157", "lang": "hinglish", "text": "card se payment karenge", "intent": "PAY_CARD"}
+{"id": "wd-0158", "lang": "hinglish", "text": "payment karo", "intent": "COMPLETE_BILL"}
+{"id": "wd-0159", "lang": "hinglish", "text": "payment nahi karunga", "intent": "DENY"}
+{"id": "wd-0160", "lang": "hinglish", "text": "bijli ka bill 1500 payment kiya", "intent": "EXPENSE"}
+{"id": "wd-0161", "lang": "hinglish", "text": "500 ka note diya cash", "intent": "PAY_CASH"}
+{"id": "wd-0162", "lang": "hinglish", "text": "main kar se de dunga", "intent": "PAY_UPI"}

@@ -111,8 +111,10 @@ async function activeShop(svc: Services, userId: string, shopId: string | null |
 }
 
 export default async function authRoutes(app: FastifyInstance, svc: Services) {
-  // ---- OTP ----
+  // ---- OTP (switched off while PIN_LOGIN=true) ----
+  const pinMode = () => svc.cfg.PIN_LOGIN === 'true';
   app.post('/auth/otp/request', async (req) => {
+    if (pinMode()) throw E.forbidden('OTP login is off.');
     const { phone } = parse(schemas.OtpRequest, req.body);
     await limit(svc, `otp-ip-min:${req.ip}`, 3, 60);
     await limit(svc, `otp-ip-hour:${req.ip}`, 20, 3600);
@@ -143,6 +145,7 @@ export default async function authRoutes(app: FastifyInstance, svc: Services) {
   });
 
   app.post('/auth/otp/verify', async (req, reply) => {
+    if (pinMode()) throw E.forbidden('OTP login is off.');
     const body = parse(schemas.OtpVerify, req.body);
     await limit(svc, `otpv-ip:${req.ip}`, 30, 3600);
     const ph = phoneHash(svc, body.phone);
@@ -208,6 +211,56 @@ export default async function authRoutes(app: FastifyInstance, svc: Services) {
     }
     const access = await svc.tokens.access({ sub: outcome.user.id, did: outcome.deviceId, fam: outcome.family });
     return { status: 'ok', access_token: access, expires_in: ACCESS_TTL_S, user: { id: outcome.user.id, has_pin: outcome.user.has_pin } };
+  });
+
+  // ---- PIN instead of OTP (testing only, PIN_LOGIN=true) ----
+  // Nothing proves the number belongs to the person, so the server refuses to start with this in production.
+  app.get('/auth/options', async () => ({ pin_login: pinMode() }));
+
+  const pinSession = async (req: FastifyRequest, reply: FastifyReply, userId: string, label: string | null | undefined) => {
+    const deviceId = uuidv7();
+    const family = uuidv7();
+    const refresh = await withTx(svc.pool, {}, async (db) => {
+      await db.query('insert into devices (id, user_id, label, user_agent, approved_at) values ($1,$2,$3,$4, now())', [
+        deviceId, userId, label ?? null, String(req.headers['user-agent'] ?? '').slice(0, 200),
+      ]);
+      return issueRefresh(svc, db, deviceId, family);
+    });
+    setRefreshCookie(svc, reply, refresh);
+    return { status: 'ok', access_token: await svc.tokens.access({ sub: userId, did: deviceId, fam: family }), expires_in: ACCESS_TTL_S };
+  };
+
+  app.post('/auth/pin/signup', async (req, reply) => {
+    if (!pinMode()) throw E.forbidden('PIN login is off.');
+    const body = parse(schemas.PinSignup, req.body);
+    await limit(svc, `pinsignup-ip:${req.ip}`, 10, 3600);
+    const id = uuidv7();
+    const pinHash = await hashSecret(body.pin);
+    // a number added as staff exists without a PIN yet: signing up sets it. A number with a PIN is never taken over.
+    const r = await svc.pool.query(
+      `with old as (update users set pin_hash = $4 where phone_hash = $2 and deleted_at is null and pin_hash is null returning id),
+            new as (insert into users (id, phone_hash, phone_enc, pin_hash) select $1,$2,$3,$4
+                     where not exists (select 1 from users where phone_hash = $2 and deleted_at is null) on conflict do nothing returning id)
+       select id from old union all select id from new`,
+      [id, phoneHash(svc, body.phone), svc.cipher.encrypt(`user:${id}`, body.phone), pinHash],
+    );
+    if (!r.rows[0]) throw E.conflict('ACCOUNT_EXISTS', 'This number already has an account. Log in with its PIN.');
+    return pinSession(req, reply, r.rows[0].id, body.device_label);
+  });
+
+  app.post('/auth/pin/login', async (req, reply) => {
+    if (!pinMode()) throw E.forbidden('PIN login is off.');
+    const body = parse(schemas.PinLogin, req.body);
+    await limit(svc, `pinlogin-ip:${req.ip}`, 10, 900);
+    const wrong = () => new AppError(401, 'PIN_WRONG', 'Wrong number or PIN.');
+    const u = (await svc.pool.query('select id from users where phone_hash = $1 and deleted_at is null', [phoneHash(svc, body.phone)])).rows[0];
+    if (!u) {
+      await burnHashTime(body.pin); // the same answer, equally slow, for a number without an account
+      throw wrong();
+    }
+    const ok = await checkPin(svc, u.id, body.pin, false);
+    if (!ok.ok) throw ok.code === 'PIN_LOCKED' ? pinError(ok) : wrong();
+    return pinSession(req, reply, u.id, body.device_label);
   });
 
   // ---- Refresh (rotating, reuse detection) ----

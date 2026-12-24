@@ -57,6 +57,8 @@ export const PinSet = z.strictObject({
   current_pin: pin.optional(),
 });
 export const PinVerify = z.strictObject({ pin });
+export const PinLogin = z.strictObject({ phone, pin, device_label: optText(40) });
+export const PinSignup = z.strictObject({ phone, pin: pin.refine((p) => !isWeakPin(p), 'PIN is too easy to guess'), device_label: optText(40) });
 export const Approve = z.strictObject({ pin });
 export const DeviceAction = z.strictObject({ pin });
 export const RefreshBody = z.strictObject({ shop_id: uuid.optional().nullable() });
@@ -136,7 +138,7 @@ export const ItemCreate = z.strictObject({
 /** Starter catalogue import: prices the shopkeeper confirmed on the tick-list screen. */
 export const StarterQuery = z.strictObject({ shop_type: z.enum(SHOP_TYPES) });
 export const StarterImport = z.strictObject({
-  items: z.array(z.strictObject({ key: z.string().min(3).max(80), price_paise: pricePaise.min(1) })).min(1).max(200),
+  items: z.array(z.strictObject({ key: z.string().min(3).max(80), price_paise: pricePaise.min(1) })).min(1).max(500),
 });
 
 export const ItemUpdate = z.strictObject({

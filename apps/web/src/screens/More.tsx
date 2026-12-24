@@ -242,7 +242,7 @@ function Staff() {
         await api('POST', '/members', { phone, role, name: name || null });
         setPhone(''); setName(''); list.reload();
       }, setErr)}>Add (PIN)</Button>
-      <p className="muted small">Staff apne phone par apne OTP se login karenge.</p>
+      <p className="muted small">Staff apne phone par apne number se login karenge.</p>
     </div>
   );
 }

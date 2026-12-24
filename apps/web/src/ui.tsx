@@ -113,7 +113,7 @@ export function qtyText(milli: number, unit: string) {
 }
 
 /** Stock on hand always names its unit: "5 pcs", "2 kg". */
-export const stockText = (milli: number, unit: string) => (unit === 'pcs' ? `${milli / 1000} pcs` : qtyText(milli, unit));
+export const stockText = (milli: number, unit: string) => (unit === 'pcs' ? `${milli / 1000} pcs` : milli === 0 ? `0 ${unit === 'l' ? 'L' : unit}` : qtyText(milli, unit));
 
 /**
  * One action per tap. A second tap while the first is still running is ignored, and the same client_id is kept

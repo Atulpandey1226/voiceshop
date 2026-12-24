@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { matchItem, MAX_QTY_MILLI, resolveQty, schemas, type Permission } from '@voiceshop/core';
 import { authenticate, IdParam, inShop, parse, type Services, type ShopCtx } from '../context';
-import { AiError } from '../lib/ai';
+import { AI_PROVIDERS, AiError } from '../lib/ai';
 import { AppError, E } from '../lib/errors';
 
 /**
@@ -16,7 +16,9 @@ const TOPICS = ['sales', 'profit', 'top_items', 'payments', 'expenses', 'udhaar'
 const PERIODS = ['today', 'yesterday', '7d', '30d', 'this_week', 'last_week', 'this_month', 'last_month', 'fy'] as const;
 
 // What the model must return. Kept plain (no min/max/regex): providers support only part of JSON Schema.
-const VoiceOut = z.strictObject({ items: z.array(z.strictObject({ said: z.string(), number: z.number().nullable(), qty: z.number(), unit: z.enum(UNITS).nullable() })) });
+const VoiceOut = z.strictObject({ items: z.array(z.strictObject({ said: z.string(), number: z.number().nullable(), qty: z.number(), unit: z.enum(UNITS).nullable() })),
+  pay: z.enum(['none', 'cash', 'upi', 'card', 'credit', 'any']), // after items: asked first, the model tended to skip the items
+});
 const AskOut = z.strictObject({ topic: z.enum(TOPICS), period: z.enum(PERIODS) });
 const PhotoOut = z.strictObject({
   supplier: z.string().nullable(), bill_no: z.string().nullable(), date: z.string().nullable(), total_rupees: z.number().nullable(),
@@ -79,14 +81,22 @@ export default async function aiRoutes(app: FastifyInstance, svc: Services) {
   };
 
   app.get('/ai/status', async (req) =>
-    inShop(svc, req, async (ctx) => ({ configured: !!svc.ai, enabled: !!svc.ai && schemas.ShopSettings.parse(ctx.settings ?? {}).ai_enabled })),
+    inShop(svc, req, async (ctx) => {
+      const enabled = !!svc.ai && schemas.ShopSettings.parse(ctx.settings ?? {}).ai_enabled;
+      if (!enabled) return { configured: !!svc.ai, enabled, usage: null };
+      const u = (await ctx.db.query(`select tokens::int, requests, requests_left, requests_limit from ai_usage where day = (now() at time zone 'Asia/Kolkata')::date`)).rows[0];
+      const limit = svc.cfg.AI_PROVIDER === 'none' || svc.cfg.AI_MODEL ? null : AI_PROVIDERS[svc.cfg.AI_PROVIDER].dailyTokens; // known for the default model only
+      return {
+        configured: true, enabled,
+        usage: { tokens_used: u?.tokens ?? 0, tokens_limit: limit, requests_used: u?.requests ?? 0, requests_left: u?.requests_left ?? null, requests_limit: u?.requests_limit ?? null },
+      };
+    }),
   );
 
   app.post('/ai/voice', async (req) => {
     const { text } = parse(schemas.AiVoice, req.body);
     const items = await prepare(req, 'bill.create', loadItems);
     const list = candidates(text, items);
-    if (!list.length) return { items: [] };
     const out = await guarded(svc.ai!.json({
       name: 'bill_items', schema: VoiceOut,
       system: `You read what an Indian shopkeeper said (Hindi, Hinglish or English, often misheard by speech-to-text) and list the items for a bill.
@@ -95,10 +105,12 @@ export default async function aiRoutes(app: FastifyInstance, svc: Services) {
 - number: the matching number from ITEMS, allowing for spelling and mishearing (maggie = Maggi, sarso ka tel = Sarson Tel). A description that clearly means one item counts (meetha safed daana = Cheeni). Words that are not a product or mean nothing to you: null. Never force a match.
 - qty: the amount said for that item, 1 if not said. dedh 1.5, dhai 2.5, pav 0.25, aadha 0.5, "saadhe teen" 3.5. A quantity can come before or after its item.
 - unit: as said, null if not said.
-- If they are not naming items to buy, return an empty list. ${DATA_RULE}`,
+- If they are not naming items to buy, return an empty list. Talk around the list (theek hai, sirf, bas, bhaiya) is not an item.
+- pay: only if they say how they will pay or that the bill is finished: upi (QR, scan, PhonePe, Google Pay, Paytm, online), cash, card, credit (udhaar, khata), any (finished or paying, no way named). Speech-to-text often writes "QR" as "kar" or "kyu aar". Otherwise none. Paying words are never an item. One sentence can hold both: still list EVERY item, with number null when it is not in ITEMS. ${DATA_RULE}`,
       text: `ITEMS:\n${list.map((i, n) => `${n + 1}. ${i.name} (${i.unit})`).join('\n')}\n\nSAID: ${text.replace(/[\d०-९][\d०-९\s-]{6,}/g, '#')}`,
     }));
     return {
+      pay: out.pay,
       items: out.items.slice(0, 40).map((x) => {
         const milli = Math.round(x.qty * 1000);
         return {

@@ -67,6 +67,40 @@ test.describe('first login', () => {
     await expect(page.getByLabel('Mobile number')).toBeEditable();
   });
 
+  test('testing servers use a PIN only: login, sign-up, no OTP anywhere', async ({ page, seed }) => {
+    await seed.ownerWithShop();
+    const sent: Array<{ url: string; body: any }> = [];
+    await page.route('**/v1/auth/token/refresh', (r) => r.fulfill({ status: 401, json: { error: { code: 'UNAUTHORIZED', message: '' } } }));
+    await page.route('**/v1/auth/options', (r) => r.fulfill({ json: { pin_login: true } }));
+    await page.route(/auth\/pin\/(login|signup)$/, (r) => {
+      sent.push({ url: r.request().url(), body: r.request().postDataJSON() });
+      return sent.length > 1 ? r.fulfill({ json: { status: 'ok', access_token: seed.token, expires_in: 900 } }) : r.fulfill({ status: 401, json: { error: { code: 'PIN_WRONG', message: '' } } });
+    });
+    await page.goto('/');
+    await page.getByLabel('Mobile number').fill(newPhone());
+    await page.getByLabel('PIN').fill('9753');
+    await page.getByRole('button', { name: 'Andar jao' }).click();
+    await expect(page.getByRole('alert')).toContainText('Number ya PIN galat');
+    await expect(page.getByText('OTP')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Naya account' }).click();
+    const make = page.getByRole('button', { name: 'Account banao' });
+    await page.getByLabel('Naya PIN').fill('1234');
+    await page.getByLabel('PIN dobara').fill('1234');
+    await expect(make).toBeDisabled(); // consent first
+    await page.getByText('Main 18+ hoon').click();
+    await make.click();
+    await expect(page.getByRole('alert')).toContainText('bahut aasaan');
+    await page.getByLabel('Naya PIN').fill(PIN);
+    await make.click();
+    await expect(page.getByRole('alert')).toContainText('Dono PIN alag');
+    await page.getByLabel('PIN dobara').fill(PIN);
+    await make.click();
+    await expect(page.locator('header.top')).toContainText('Sharma Kirana');
+    expect(sent.map((x) => x.url.split('/').pop())).toEqual(['login', 'signup']);
+    expect(sent[1]!.body.pin).toBe(PIN);
+  });
+
   test('invalid phone number is refused with the reason', async ({ page }) => {
     await control('/reset-limits');
     await page.goto('/');

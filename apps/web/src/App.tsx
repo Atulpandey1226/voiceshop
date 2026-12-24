@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError, logout, refreshAccess, requestOtp, setLoggedOutHandler, setOwnerPinPrompt, setShopId, verifyOtp } from './api';
+import { api, ApiError, enterWithPin, logout, pinLoginAllowed, refreshAccess, requestOtp, setLoggedOutHandler, setOwnerPinPrompt, setShopId, verifyOtp } from './api';
 import { schemas } from '@voiceshop/core';
 import { Button, ErrorText, Field, Icon, PinPad } from './ui';
+import { AiMeter } from './AiMeter';
 import Billing from './screens/billing/Billing';
 import Items from './screens/Items';
 import Khata from './screens/Khata';
@@ -97,7 +98,7 @@ export default function App() {
   return (
     <div className="app">
       {phase === 'loading' && <p className="center muted">Loading…</p>}
-      {phase === 'login' && <Login onDone={(pending, after) => (pending ? (setPendingInfo(after ?? ''), setPhase('pending')) : void loadMe())} />}
+      {phase === 'login' && <LoginChoice onDone={(pending, after) => (pending ? (setPendingInfo(after ?? ''), setPhase('pending')) : void loadMe())} />}
       {phase === 'pending' && (
         <div className="card center">
           <h2>Naya device</h2>
@@ -112,7 +113,7 @@ export default function App() {
         <>
           <header className="top">
             <strong>{me.current_shop.name}</strong>
-            <span className="muted small">{me.current_shop.role}</span>
+            <span className="top-right"><AiMeter refreshKey={me} /><span className="muted small">{me.current_shop.role}</span></span>
           </header>
           <main>
             {tab === 'bill' && <Billing me={me} />}
@@ -154,7 +155,73 @@ export default function App() {
   );
 }
 
-function Login({ onDone }: { onDone: (pending: boolean, after?: string) => void }) {
+type LoginDone = (pending: boolean, after?: string) => void;
+
+/** Testing servers (PIN_LOGIN=true) use number + PIN and no OTP at all; every other server uses OTP. */
+function LoginChoice({ onDone }: { onDone: LoginDone }) {
+  const [withPin, setWithPin] = useState<boolean | null>(null);
+  useEffect(() => { void pinLoginAllowed().then(setWithPin); }, []);
+  if (withPin === null) return null;
+  return withPin ? <PinLogin onDone={onDone} /> : <Login onDone={onDone} />;
+}
+
+const CONSENT = 'Main 18+ hoon. Mera data sirf meri dukaan ke hisaab ke liye use hoga, becha nahi jayega. Bill aur khata ka data GST kanoon ke liye ~8 saal rakha jata hai. Mic sirf tab sunta hai jab aap mic button dabate hain; awaaz store nahi hoti.';
+
+function PinLogin({ onDone }: { onDone: LoginDone }) {
+  const [kind, setKind] = useState<'login' | 'signup'>('login');
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [again, setAgain] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const signup = kind === 'signup';
+  const go = async () => {
+    setErr(null);
+    if (signup && schemas.isWeakPin(pin)) return setErr(new Error('Yeh PIN bahut aasaan hai (jaise 1234, 1111, 2580). Koi aur PIN chuno.'));
+    if (signup && pin !== again) return setErr(new Error('Dono PIN alag hain.'));
+    setBusy(true);
+    try {
+      await enterWithPin(kind, phone, pin);
+      onDone(false);
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
+      setErr(code === 'PIN_WRONG' ? new Error('Number ya PIN galat hai.') : code === 'ACCOUNT_EXISTS' ? new Error('Is number ka account pehle se hai. Login karein.') : e);
+      setPin('');
+      setAgain('');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pinBox = (value: string, set: (v: string) => void) => (
+    <input type="password" inputMode="numeric" autoComplete={signup ? 'new-password' : 'current-password'} maxLength={6} value={value} onChange={(e) => set(e.target.value.replace(/\D/g, ''))} required />
+  );
+  return (
+    <form className="card narrow" onSubmit={(e) => (e.preventDefault(), go())}>
+      <h1>VoiceShop</h1>
+      <p className="muted">Bol ke bill banao. Khata, stock, hisaab — sab ek jagah.</p>
+      <div className="seg">
+        <button type="button" className={signup ? '' : 'on'} onClick={() => (setKind('login'), setErr(null))}>Login</button>
+        <button type="button" className={signup ? 'on' : ''} onClick={() => (setKind('signup'), setErr(null))}>Naya account</button>
+      </div>
+      <Field label="Mobile number">
+        <input inputMode="tel" autoComplete="tel" maxLength={14} value={phone} onChange={(e) => setPhone(e.target.value)} required />
+      </Field>
+      <Field label={signup ? 'Naya PIN (4–6 digit)' : 'PIN'}>{pinBox(pin, setPin)}</Field>
+      {signup && <Field label="PIN dobara">{pinBox(again, setAgain)}</Field>}
+      {signup && (
+        <label className="check">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>{CONSENT}</span>
+        </label>
+      )}
+      <ErrorText error={err} />
+      <Button type="submit" big disabled={busy || pin.length < 4 || (signup && !consent)}>{signup ? 'Account banao' : 'Andar jao'}</Button>
+    </form>
+  );
+}
+
+function Login({ onDone }: { onDone: LoginDone }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -196,10 +263,7 @@ function Login({ onDone }: { onDone: (pending: boolean, after?: string) => void 
       {!sent && (
         <label className="check">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>
-            Main 18+ hoon. Mera data sirf meri dukaan ke hisaab ke liye use hoga, becha nahi jayega. Bill aur khata ka data GST kanoon ke liye
-            ~8 saal rakha jata hai. Mic sirf tab sunta hai jab aap mic button dabate hain; awaaz store nahi hoti.
-          </span>
+          <span>{CONSENT}</span>
         </label>
       )}
       <label className="check">

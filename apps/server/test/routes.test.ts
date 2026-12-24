@@ -8,7 +8,8 @@ beforeAll(async () => {
 afterAll(async () => c.close());
 
 // Every endpoint must appear here; adding a route without updating this list fails CI.
-const PUBLIC = ['GET /v1/health', 'POST /v1/auth/otp/request', 'POST /v1/auth/otp/verify'];
+const PUBLIC = ['GET /v1/health', 'POST /v1/auth/otp/request', 'POST /v1/auth/otp/verify',
+  'GET /v1/auth/options', 'POST /v1/auth/pin/login', 'POST /v1/auth/pin/signup'];
 const COOKIE = ['POST /v1/auth/token/refresh', 'POST /v1/auth/logout'];
 const USER_ONLY = ['GET /v1/me', 'POST /v1/shops', 'POST /v1/auth/pin', 'POST /v1/auth/pin/verify', 'GET /v1/auth/devices',
   'POST /v1/auth/devices/:id/approve', 'POST /v1/auth/devices/:id/revoke', 'POST /v1/auth/approve'];

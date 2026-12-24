@@ -1,6 +1,6 @@
 // Tap-to-add search, and the quick "new item" form used when a spoken item is not in the catalogue.
 import { useState } from 'react';
-import { matchItem } from '@voiceshop/core';
+import { matchItem, SHOP_TYPES, STARTER_ITEMS, type ItemPhrase, type StarterItem } from '@voiceshop/core';
 import { api } from '../../api';
 import { Button, ErrorText, Field, Modal, toPaise, useAction } from '../../ui';
 import type { Item } from '../../types';
@@ -22,14 +22,33 @@ export function ItemSearch({ items, onAdd }: { items: Item[]; onAdd: (i: Item) =
   );
 }
 
-export function QuickAdd({ name, onClose, onCreated }: { name: string; onClose: () => void; onCreated: (i: Item) => void }) {
-  const [n, setN] = useState(name.replace(/\b\w/g, (m) => m.toUpperCase()));
-  const [price, setPrice] = useState('');
-  const [unit, setUnit] = useState<'pcs' | 'kg' | 'l'>('pcs');
+/** The ready-list item that was meant, so a new "aataa" becomes Atta in kg and not "Aataa" in pieces. */
+function known(name: string): StarterItem | undefined {
+  for (const t of SHOP_TYPES) {
+    const list = STARTER_ITEMS.filter((i) => i.shop_type === t);
+    const m = matchItem(name, list.map((i) => ({ id: i.key, name: i.name, aliases: i.aliases })));
+    if (m.best && !m.ambiguous && m.best.score >= 0.9) return list.find((i) => i.key === m.best!.id);
+  }
+  return undefined;
+}
+
+/** kg / litre if that is how it was asked for, otherwise pieces. */
+function unitSaid(u: ItemPhrase['qty']['unit']): 'pcs' | 'kg' | 'l' {
+  return u === 'kg' || u === 'g' || u === 'bora' ? 'kg' : u === 'l' || u === 'ml' ? 'l' : 'pcs';
+}
+
+export function QuickAdd({ phrase, onClose, onCreated }: { phrase: ItemPhrase; onClose: () => void; onCreated: (i: Item) => void }) {
+  const name = phrase.query;
+  const [ready] = useState(() => known(name));
+  // Hindi speech arrives with long vowels spelled out: "chaadar" → "Chadar"
+  const [n, setN] = useState(ready?.name ?? name.replace(/aa/g, 'a').replace(/\b\w/g, (m) => m.toUpperCase()));
+  const [price, setPrice] = useState(ready ? String(ready.price_paise / 100) : '');
+  const [unit, setUnit] = useState<'pcs' | 'kg' | 'l'>(ready?.unit ?? unitSaid(phrase.qty.unit));
   const [err, setErr] = useState<unknown>(null);
   const act = useAction();
   return (
     <Modal title="Naya item" onClose={onClose}>
+      {ready && <p className="small warn">Ready list se mila. Daam andaaza hai, check karein.</p>}
       <Field label="Naam"><input value={n} maxLength={60} onChange={(e) => setN(e.target.value)} /></Field>
       <Field label="Daam (₹ per piece / kg / litre)"><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
       <div className="seg">
@@ -37,7 +56,7 @@ export function QuickAdd({ name, onClose, onCreated }: { name: string; onClose: 
       </div>
       <ErrorText error={err} />
       <Button big disabled={act.busy || toPaise(price) === null || !n.trim()} onClick={() => void act.run(async () => {
-        const r = await api('POST', '/items', { name: n, unit, price_paise: toPaise(price), aliases: [name].filter((a) => a.length <= 40), needs_details: true });
+        const r = await api('POST', '/items', { name: n, unit, price_paise: toPaise(price), aliases: [...new Set([name, ...(ready?.aliases ?? [])])].filter((a) => a.length <= 40), ...(ready && unit === ready.unit ? { units: ready.units } : {}), needs_details: true });
         onCreated(r.item);
       }, setErr)}>Banao</Button>
     </Modal>

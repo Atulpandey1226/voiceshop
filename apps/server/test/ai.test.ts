@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { loadConfig } from '../src/config';
 import { HttpAi } from '../src/lib/ai';
 import { candidates } from '../src/routes/ai';
+import { recordAiUse } from '../src/services';
 import { addMember, caller, ownerWithShop, setupApp, type Ctx } from './helpers';
 
 let c: Ctx;
@@ -15,18 +16,19 @@ let base = '';
 let status = 200;
 let reply: unknown;
 let seen: any[] = [];
+const uses: Promise<unknown>[] = [];
 
 beforeAll(async () => {
   server = createServer(async (req, res) => {
     let b = '';
     for await (const x of req) b += x;
     seen.push({ auth: req.headers.authorization, url: req.url, body: JSON.parse(b) });
-    res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { content: typeof reply === 'string' ? reply : JSON.stringify(reply) } }] }));
+    res.writeHead(status, { 'content-type': 'application/json', 'x-ratelimit-remaining-requests': '71', 'x-ratelimit-limit-requests': '100' }).end(JSON.stringify({ usage: { total_tokens: 450 }, choices: [{ message: { content: typeof reply === 'string' ? reply : JSON.stringify(reply) } }] }));
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
   c = await setupApp();
-  c.svc.ai = new HttpAi({ base, model: 'm', key: 'secret-key-123' });
+  c.svc.ai = new HttpAi({ base, model: 'm', key: 'secret-key-123', onUse: (u) => { uses.push(recordAiUse(c.svc.pool, u)); } });
   O = await ownerWithShop(c, { start: 'example' });
   M = await addMember(c, O, 'manager');
   S = await addMember(c, O, 'staff');
@@ -44,15 +46,16 @@ describe('AI help', () => {
     expect((await call('PATCH', '/v1/shops/current', { settings: { ai_enabled: true, round_off: false } })).statusCode).toBe(200);
     const r = await caller(c, M)('PATCH', '/v1/shops/current', { settings: { speak_replies: false } });
     expect(r.json().shop.settings).toMatchObject({ ai_enabled: true, round_off: false, speak_replies: false });
-    expect((await call('GET', '/v1/ai/status')).json()).toEqual({ configured: true, enabled: true });
+    expect((await call('GET', '/v1/ai/status')).json()).toEqual({ configured: true, enabled: true, usage: { tokens_used: 0, tokens_limit: null, requests_used: 0, requests_left: null, requests_limit: null } });
   });
 
   it('voice: maps numbers to my items, never uses invented ones, masks long numbers, sends no prices or customers', async () => {
     const all = (await caller(c, O)('GET', '/v1/items')).json().items;
-    reply = { items: [{ said: 'gehun <b>', number: 1, qty: 2.5, unit: 'kg' }, { said: 'x', number: 999, qty: 1, unit: null }, { said: 'y', number: 2, qty: -1, unit: null }, { said: 'z', number: null, qty: 1, unit: null }] };
+    reply = { pay: 'upi', items: [{ said: 'gehun <b>', number: 1, qty: 2.5, unit: 'kg' }, { said: 'x', number: 999, qty: 1, unit: null }, { said: 'y', number: 2, qty: -1, unit: null }, { said: 'z', number: null, qty: 1, unit: null }] };
     const r = await caller(c, S)('POST', '/v1/ai/voice', { text: 'dhai kilo wo peesa hua gehun 98765 43210' });
     expect(r.statusCode).toBe(200);
     const got = r.json().items;
+    expect(r.json().pay).toBe('upi');
     expect(got).toHaveLength(4); // nothing is dropped: the shopkeeper decides
     expect(got[0]).toMatchObject({ said: 'gehun b', qty: { milli: 2500, unit: 'kg' } });
     expect([got[1].item_id, got[3].item_id, got[2].qty]).toEqual([null, null, null]);
@@ -61,7 +64,7 @@ describe('AI help', () => {
     expect(seen[0].url).toBe('/v1/chat/completions');
     const sent = JSON.stringify(seen[0].body);
     expect(sent).not.toMatch(/Sharma|43210|price|paise/);
-    expect(seen[0].body.response_format.json_schema.schema).toMatchObject({ additionalProperties: false, required: ['items'] });
+    expect(seen[0].body.response_format.json_schema.schema).toMatchObject({ additionalProperties: false, required: ['items', 'pay'] });
   });
 
   it('ask: returns only a known report; staff cannot ask', async () => {
@@ -79,6 +82,17 @@ describe('AI help', () => {
       expect(res.statusCode).toBe(503);
       expect(res.body).not.toMatch(/secret-key|127\.0|drop table/);
     }
+  });
+
+  it('counts tokens and what the provider says is left; a failed call costs no tokens', async () => {
+    const call = caller(c, O);
+    const usage = async () => { await Promise.all(uses); return (await call('GET', '/v1/ai/status')).json().usage; };
+    const before = await usage();
+    reply = { topic: 'sales', period: 'today' };
+    await call('POST', '/v1/ai/ask', { question: 'bikri' });
+    status = 429;
+    await call('POST', '/v1/ai/ask', { question: 'bikri' });
+    expect(await usage()).toEqual({ tokens_used: before.tokens_used + 450, tokens_limit: null, requests_used: before.requests_used + 2, requests_left: 71, requests_limit: 100 });
   });
 
   it('is rate limited, and reports when no key is set', async () => {

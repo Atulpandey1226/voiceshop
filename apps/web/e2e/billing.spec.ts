@@ -68,13 +68,13 @@ test.describe('billing by typing', () => {
   test('unknown item: create it from the card and it lands in the bill', async ({ app: page, seed }) => {
     await typeCommand(page, 'do parle g');
     const card = page.getByRole('dialog', { name: 'Naya item' });
-    await expect(card.getByLabel('Naam')).toHaveValue(/Parle G/i);
+    await expect(card.getByLabel('Naam')).toHaveValue('Parle-G');
     await card.getByLabel(/Daam/).fill('10');
     await card.getByRole('button', { name: 'Banao' }).click();
-    await expect(billLines(page).filter({ hasText: /Parle G/i })).toContainText('2 ×');
+    await expect(billLines(page).filter({ hasText: 'Parle-G' })).toContainText('2 ×');
     await expect(total(page)).toHaveText('₹20');
     const items = (await seed.call('GET', '/items')).items as any[];
-    expect(items.some((i) => /parle g/i.test(i.name) && i.price_paise === 1000)).toBe(true);
+    expect(items.some((i) => i.name === 'Parle-G' && i.price_paise === 1000)).toBe(true);
   });
 
   test('ambiguous word: pick from the card, and the word is learned', async ({ app: page, seed }) => {
@@ -245,6 +245,45 @@ test.describe('billing by voice', () => {
     await expect(billLines(page)).toHaveCount(2);
     await expect(billLines(page).filter({ hasText: 'Doodh' })).toContainText('500 ml');
     await expect(page.locator('.heard')).toHaveCount(0);
+    // "done" also goes to payment; the bill is saved only by the button
+    await expect(page.getByRole('dialog', { name: /^Payment/ })).toBeVisible();
+    // naming one more item means the bill was not finished
+    await m.say('teen maggi');
+    await expect(page.getByRole('dialog', { name: /^Payment/ })).toBeHidden();
+    await m.say('likh lo'); // only adds
+    await expect(billLines(page)).toHaveCount(3);
+    await expect(page.getByRole('dialog', { name: /^Payment/ })).toBeHidden();
+    await m.say('done');
+    await expect(page.getByRole('dialog', { name: /^Payment/ })).toBeVisible();
+  });
+
+  for (const said of ['ठीक है मैं कर से पेमेंट करूंगा', 'theek hai main QR se payment karunga', 'upi se payment done'])
+    test(`"${said}" adds the waiting list and opens the QR`, async ({ app: page }) => {
+      const m = await mic(page);
+      await m.start();
+      await m.say('do kilo atta');
+      await m.say(said);
+      const pay = page.getByRole('dialog', { name: 'Payment ₹90' });
+      await expect(pay.getByRole('button', { name: 'UPI', exact: true })).toHaveClass(/on/);
+      await m.say('arre bhaiya zara jaldi'); // shop noise does not close it
+      await expect(pay).toBeVisible();
+    });
+
+  test('an unknown item comes from the ready list with its unit; payment still opens after it', async ({ app: page }) => {
+    const m = await mic(page);
+    await m.start();
+    await m.say('do kilo atta');
+    await m.say('तीन किलो बेसन');
+    await m.say('सिर्फ दो लाइफबॉय साबुन');
+    await m.say('done');
+    const card = page.getByRole('dialog', { name: 'Naya item' });
+    await expect(card.getByLabel('Naam')).toHaveValue('Besan');
+    await expect(card.getByRole('button', { name: 'kg' })).toHaveClass(/on/);
+    await card.getByRole('button', { name: 'Banao' }).click();
+    await expect(card.getByLabel('Naam')).toHaveValue('Lifebuoy Sabun');
+    await page.keyboard.press('Escape'); // skip this one
+    await expect(page.getByRole('dialog', { name: 'Payment ₹390' })).toBeVisible();
+    await expect(billLines(page)).toHaveCount(2);
   });
 
   test('list mode: a command after the list adds the list first, then runs it', async ({ app: page }) => {
@@ -264,7 +303,7 @@ test.describe('billing by voice', () => {
     await m.say('ek surf');
     await page.getByRole('button', { name: 'ek surf hatao' }).click();
     await expect(page.locator('.heard .heard-row')).toHaveCount(1);
-    await page.getByRole('button', { name: '✓ Done, bill mein jodo' }).click();
+    await page.getByRole('button', { name: '✓ Bill mein jodo' }).click();
     await expect(billLines(page)).toHaveCount(1);
 
     await m.say('teen maggi');
@@ -333,11 +372,45 @@ test.describe('billing by voice', () => {
 });
 
 test.describe('AI help (scripted model)', () => {
+  test('the circle shows what is left of whichever runs out first', async ({ page, seed }) => {
+    await seed.ownerWithShop({ settings: { ai_enabled: true } });
+    await page.route('**/v1/ai/status', (r) => r.fulfill({ json: { configured: true, enabled: true, usage: { tokens_used: 20000, tokens_limit: 200000, requests_used: 40, requests_left: 60, requests_limit: 100 } } }));
+    await openApp(page, seed);
+    await page.getByRole('button', { name: 'AI: 60% bacha hai' }).click();
+    const sheet = page.getByRole('dialog', { name: 'AI aaj' });
+    await expect(sheet).toContainText('1,80,000 / 2,00,000');
+    await expect(sheet).toContainText('60 / 100');
+  });
+
+  test('paying said in words the rules do not know still opens the right payment', async ({ page, seed }) => {
+    await seed.ownerWithShop({ settings: { ai_enabled: true } });
+    await kirana(seed);
+    await openApp(page, seed);
+    await typeCommand(page, 'do kilo atta');
+    await control('/ai', { when: 'mobile dikha', answer: { pay: 'upi', items: [] } });
+    await typeCommand(page, 'mobile dikha raha woh wala');
+    await expect(page.getByRole('dialog', { name: 'Payment ₹90' }).getByRole('button', { name: 'UPI', exact: true })).toHaveClass(/on/);
+  });
+
+  test('goods are not lost when the model hears only the payment', async ({ page, seed }) => {
+    await seed.ownerWithShop({ settings: { ai_enabled: true } });
+    await kirana(seed);
+    await openApp(page, seed);
+    await control('/ai', { when: 'safed', answer: { pay: 'upi', items: [] } });
+    await typeCommand(page, 'do kilo meetha safed daana');
+    const sheet = page.getByRole('dialog', { name: 'Yeh 1 item sahi hain?' });
+    await expect(sheet).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Payment/ })).toBeHidden();
+    await sheet.getByRole('combobox').selectOption({ label: 'Cheeni' });
+    await sheet.getByRole('button', { name: 'Bill mein jodo' }).click();
+    await expect(page.getByRole('dialog', { name: 'Payment ₹88' }).getByRole('button', { name: 'UPI', exact: true })).toHaveClass(/on/);
+  });
+
   test('an unclear list goes to the review sheet; a corrected name is learned', async ({ page, seed }) => {
     await seed.ownerWithShop({ settings: { ai_enabled: true } });
     const { maggi } = await kirana(seed);
     await openApp(page, seed);
-    await control('/ai', { when: 'nudles', answer: { items: [
+    await control('/ai', { when: 'nudles', answer: { pay: 'none', items: [
       // number = position in the ITEMS list the server sends (sorted by name: 1 Atta, 2 Chawal, … 5 Maggi)
       { said: 'aata', number: 1, qty: 2, unit: 'kg' },
       { said: 'nudles', number: null, qty: 3, unit: null }, // the model does not know this word

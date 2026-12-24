@@ -30,7 +30,9 @@ Nothing is guessed silently when it matters:
 | Say | Does |
 |---|---|
 | `do kilo atta, ek maggi, half litre doodh` | Adds items (pause anywhere; nothing is added until "done") |
-| `done` · `डन` · `list done` · `likh lo` · `add karo` | Adds the waiting list to the bill |
+| `done` · `डन` · `list done` | Adds the waiting list and opens payment |
+| `likh lo` · `add karo` | Adds the waiting list, no payment yet |
+| `QR se payment karunga` · `UPI se dunga` · `cash dunga` | Adds the waiting list and opens payment in that mode |
 | `galat` · `cancel` | Throws away the waiting list |
 | `total` · `kitna hua` | Says the total |
 | `bas` · `ho gaya` · `complete karo` | Adds the waiting list and goes to payment |
@@ -73,5 +75,5 @@ Watch for words that mean something else in Hindi. For example `मिली` is
 
 ## Known limits
 
-- The voice corpus (about 220 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
+- The voice corpus (about 230 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
 - In Chrome, speech recognition may be processed by Google's servers. This is stated on the sign-in screen.

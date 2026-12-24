@@ -10,13 +10,16 @@ export interface AiClient {
 }
 
 export const AI_PROVIDERS = {
-  groq: { base: 'https://api.groq.com/openai/v1', model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' } },
-  gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', extra: {} },
+  groq: { base: 'https://api.groq.com/openai/v1', model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' }, dailyTokens: 200_000 /* free plan, console.groq.com/docs/rate-limits, checked 2026-12-24 */ },
+  gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', extra: {}, dailyTokens: null },
 } as const;
+
+/** What one call cost, and what the provider says is left today (Groq sends this in headers). */
+export interface AiUse { tokens: number; requestsLeft: number | null; requestsLimit: number | null }
 
 export class HttpAi implements AiClient {
   constructor(
-    private o: { base: string; model: string; key: string; extra?: Record<string, unknown>; timeoutMs?: number },
+    private o: { base: string; model: string; key: string; extra?: Record<string, unknown>; timeoutMs?: number; onUse?: (u: AiUse) => void },
   ) {}
 
   async json<T extends z.ZodType>(r: { name: string; schema: T; system: string; text: string; jpegBase64?: string }): Promise<z.infer<T>> {
@@ -39,11 +42,17 @@ export class HttpAi implements AiClient {
         redirect: 'error',
         signal: AbortSignal.timeout(this.o.timeoutMs ?? (r.jpegBase64 ? 30_000 : 10_000)),
       });
+      const header = (h: string) => { const v = res.headers.get(h); return v !== null && /^\d+$/.test(v) ? Number(v) : null; };
+      const use = { tokens: 0, requestsLeft: header('x-ratelimit-remaining-requests'), requestsLimit: header('x-ratelimit-limit-requests') };
       if (!res.ok) {
+        this.o.onUse?.(use);
         await res.body?.cancel();
         throw new AiError(res.status === 429 ? 'busy' : `http ${res.status}`);
       }
-      raw = JSON.parse(((await res.json()) as any).choices[0].message.content);
+      const answer = (await res.json()) as any;
+      const n = answer.usage?.total_tokens;
+      this.o.onUse?.({ ...use, tokens: Number.isSafeInteger(n) && n > 0 ? n : 0 });
+      raw = JSON.parse(answer.choices[0].message.content);
     } catch (e) {
       throw e instanceof AiError ? e : new AiError('unavailable');
     }

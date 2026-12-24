@@ -209,7 +209,67 @@ const DATA: Record<ShopType, Record<string, string>> = {
       Pyaz|kg|40|pyaaz, onion|bora=50
       Tamatar|kg|40|tamatar, tomato
       Adrak|kg|120|adrak, ginger
-      Lahsun|kg|200|lehsun, garlic`,
+      Lahsun|kg|200|lehsun, garlic
+      Hari Mirch|kg|80|hari mirch, green chilli
+      Nimbu|pcs|5|nimbu, lemon`,
+    'Sabun, safai (brand)': `
+      Lifebuoy Sabun|pcs|35|lifebuoy
+      Lux Sabun|pcs|40|lux
+      Dettol Sabun|pcs|45|dettol
+      Dove Sabun|pcs|60|dove
+      Santoor Sabun|pcs|40|santoor
+      Cinthol Sabun|pcs|45|cinthol
+      Pears Sabun|pcs|60|pears
+      Rin Bar|pcs|10|rin
+      Wheel Powder|pcs|75|wheel
+      Tide Powder|pcs|120|tide
+      Ariel Powder|pcs|150|ariel
+      Surf Excel|pcs|140|surf excel
+      Ghadi Powder|pcs|70|ghadi
+      Clinic Plus|pcs|2|clinic plus
+      Sunsilk|pcs|2|sunsilk
+      Pepsodent|pcs|60|pepsodent
+      Close Up|pcs|60|closeup
+      Vaseline|pcs|45|vaseline
+      Lizol|pcs|110|lizol
+      Colin|pcs|100|colin
+      Odonil|pcs|55|odonil`,
+    'Chai, nashta (brand)': `
+      Tata Tea|pcs|75|tata tea
+      Red Label|pcs|75|red label
+      Nescafe|pcs|10|nescafe
+      Bru Coffee|pcs|10|bru
+      Boost|pcs|250|boost
+      Complan|pcs|300|complan
+      Kissan Jam|pcs|90|kissan
+      Yippee Noodles|pcs|14|yippee
+      Aashirvaad Atta|kg|58|aashirvaad|packet=5
+      Fortune Tel|l|160|fortune|kg=1.09,packet=1
+      Amul Butter|pcs|62|amul makhan
+      Everest Masala|pcs|45|everest`,
+    'Biscuit, chocolate (brand)': `
+      Oreo|pcs|10|oreo
+      Bourbon|pcs|10|bourbon
+      Monaco|pcs|10|monaco
+      Krackjack|pcs|10|crackjack
+      Tiger Biscuit|pcs|5|tiger
+      Hide Seek Biscuit|pcs|30|hide seek
+      Dairy Milk|pcs|20|dairymilk
+      Kitkat|pcs|20|kit kat
+      Munch|pcs|10|munch
+      Perk|pcs|10|perk
+      Lays|pcs|20|lays
+      Haldiram Bhujia|pcs|55|haldiram`,
+    'Thanda (brand)': `
+      Pepsi|pcs|20|pepsi|peti=24
+      Coca Cola|pcs|20|coke, coca cola|peti=24
+      Thums Up|pcs|20|thums up, thumbs up|peti=24
+      Sprite|pcs|20|sprite|peti=24
+      Fanta|pcs|20|fanta|peti=24
+      Limca|pcs|20|limca|peti=24
+      Maaza|pcs|20|maaza|peti=24
+      Frooti|pcs|10|frooti
+      Slice|pcs|20|slice|peti=24`,
   },
   medical: {
     'First aid': `

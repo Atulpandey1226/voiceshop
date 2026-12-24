@@ -21,7 +21,8 @@ AI is used only when the normal parser finds no match, and does nothing unless t
 |---|---|---|
 | Your data | Not retained by default (may log up to 30 days for faults/abuse; can be turned off in Data Controls) | Used to improve Google products; human reviewers may read it; "do not submit sensitive, confidential, or personal information" |
 | Default model | `qwen/qwen3.8-27b` | `gemini-3.5-flash-lite` |
-| Limits | see console.groq.com/settings/limits | see AI Studio rate limits page |
+| Limits | 100 requests and 200,000 tokens a day (free plan, checked 2026-12-24) | see AI Studio rate limits page |
 
 Our own caps (shared key): 10 calls/min per user, 100/day per shop, 25/min and 900/day per server. They are counted in memory.
+The circle in the app header shows what is left today of tokens or requests, whichever runs out first. Tokens are counted by this server (`ai_usage` table), so use of the same key elsewhere is not included; requests left come from Groq.
 Groq keeps data in the US; mention the AI provider in the privacy notice before real shops use it.

@@ -29,6 +29,9 @@ export const HEARD_AS: Record<string, string> = {
   liye: 'लिए लिये', jama: 'जमा', kholo: 'खोलो', roko: 'रोको', dam: 'दाम', rate: 'रेट', price: 'प्राइस',
   mangwana: 'मंगवाना मँगवाना', mangana: 'मंगाना मँगाना', hafte: 'हफ्ते हफ़्ते', mahine: 'महीने', pichhle: 'पिछले', kal: 'कल', zyada: 'ज्यादा ज़्यादा', sabse: 'सबसे',
   bijli: 'बिजली', kiraya: 'किराया', kharcha: 'खर्चा ख़र्चा', kharch: 'खर्च', nashta: 'नाश्ता', chai: 'चाय',
+  // ---- paying ----
+  payment: 'पेमेंट पेमेन्ट पैमेंट peyment paiment', qr: 'क्यूआर', scan: 'स्कैन', scanner: 'स्कैनर', code: 'कोड', paytm: 'पेटीएम', karunga: 'करूंगा करूँगा', karungi: 'करूंगी करूँगी',
+  karenge: 'करेंगे', karna: 'करना', dunga: 'दूंगा दूँगा', dungi: 'दूंगी दूँगी', denge: 'देंगे', theek: 'ठीक thik', main: 'मैं', sirf: 'सिर्फ सिर्फ़',
   // ---- stock ----
   stock: 'स्टॉक स्टाक stok', update: 'अपडेट', report: 'रिपोर्ट', maal: 'माल', ginti: 'गिनती गिन्ती', count: 'काउंट',
   kharab: 'खराब ख़राब', toot: 'टूट', phoot: 'फूट', sad: 'सड़', chori: 'चोरी', expire: 'एक्सपायर एक्स्पायर', expiry: 'एक्सपायरी', damage: 'डैमेज',
@@ -39,6 +42,12 @@ export const HEARD_AS: Record<string, string> = {
   juice: 'जूस', cold: 'कोल्ड', drink: 'ड्रिंक ड्रिंक्स', water: 'वाटर वॉटर', bottle: 'बोतल बॉटल botal', soap: 'सोप', shampoo: 'शैम्पू शैंपू शेम्पू', sauce: 'सॉस',
   jam: 'जैम', honey: 'हनी', cream: 'क्रीम', powder: 'पाउडर पावडर', brush: 'ब्रश', toothpaste: 'टूथपेस्ट', detergent: 'डिटर्जेंट', refined: 'रिफाइंड रिफाइन्ड रिफाइन',
   maggi: 'मैगी मेगी', surf: 'सर्फ', colgate: 'कोलगेट', noodles: 'नूडल्स', pasta: 'पास्ता', potato: 'पोटैटो', onion: 'अनियन', tomato: 'टोमैटो', flour: 'फ्लोर',
+  // ---- brands ----
+  lifebuoy: 'लाइफबॉय लाइफबॉय लाइफबाय लाईफबॉय lifeboy', lux: 'लक्स', dettol: 'डेटॉल डिटॉल', dove: 'डव', santoor: 'संतूर', cinthol: 'सिंथॉल', pears: 'पियर्स', rin: 'रिन', wheel: 'व्हील', tide: 'टाइड', ariel: 'एरियल', ghadi: 'घड़ी',
+  excel: 'एक्सेल', vim: 'विम', clinic: 'क्लिनिक', plus: 'प्लस', sunsilk: 'सनसिल्क', pepsodent: 'पेप्सोडेंट', close: 'क्लोज', vaseline: 'वैसलीन', lizol: 'लाइजोल लाइज़ोल', colin: 'कोलिन', harpic: 'हार्पिक',
+  nescafe: 'नेस्कैफे नेसकैफे', bru: 'ब्रू', tata: 'टाटा', red: 'रेड', label: 'लेबल', boost: 'बूस्ट', complan: 'कॉम्प्लान', kissan: 'किसान', yippee: 'यिप्पी', oreo: 'ओरियो', bourbon: 'बॉर्बन बोरबॉन', monaco: 'मोनाको', tiger: 'टाइगर',
+  dairy: 'डेयरी', kitkat: 'किटकैट', munch: 'मंच', perk: 'पर्क', pepsi: 'पेप्सी', coca: 'कोका', cola: 'कोला', thums: 'थम्स', sprite: 'स्प्राइट', fanta: 'फैंटा', limca: 'लिम्का', maaza: 'माजा माज़ा', frooti: 'फ्रूटी', slice: 'स्लाइस',
+  lays: 'लेज़ लेज', haldiram: 'हल्दीराम', aashirvaad: 'आशीर्वाद', fortune: 'फॉर्च्यून', amul: 'अमूल', parle: 'पारले', kurkure: 'कुरकुरे', everest: 'एवरेस्ट', odonil: 'ओडोनिल',
   battery: 'बैटरी', pen: 'पेन', pencil: 'पेंसिल', copy: 'कॉपी', ghee: 'घी', gehun: 'गेहूं गेहूँ gehu', mirch: 'मिर्च मिर्ची mirchi', moongfali: 'मूंगफली मूँगफली',
 };
 

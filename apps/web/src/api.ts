@@ -12,6 +12,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Window event after every AI request, so the usage circle can update. */
+export const AI_USED = 'vs-ai-used';
+
 let access: string | null = null;
 let accessExp = 0;
 const SHOP_KEY = 'vs.shop';
@@ -113,6 +116,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
   const headers: Record<string, string> = { authorization: `Bearer ${access}` };
   if (opts.approval) headers['x-owner-approval'] = opts.approval;
   const res = await raw(method, `/v1${path}`, body, headers);
+  if (method === 'POST' && path.startsWith('/ai/')) window.dispatchEvent(new Event(AI_USED));
   try {
     return (await parse(res)) as T;
   } catch (e) {
@@ -165,6 +169,16 @@ export async function verifyOtp(phone: string, code: string, isOwner: boolean) {
   const j = await parse(await raw('POST', '/v1/auth/otp/verify', { phone, code, device_label: deviceLabel(), is_owner: isOwner }));
   if (j.access_token) setAccess(j.access_token, j.expires_in);
   return j;
+}
+
+/** Testing servers can allow number + PIN instead of an OTP (PIN_LOGIN in the server's .env). */
+export async function pinLoginAllowed(): Promise<boolean> {
+  return raw('GET', '/v1/auth/options').then(parse).then((r) => !!r.pin_login, () => false);
+}
+
+export async function enterWithPin(kind: 'login' | 'signup', phone: string, pin: string) {
+  const j = await parse(await raw('POST', `/v1/auth/pin/${kind}`, { phone, pin, device_label: deviceLabel() }));
+  setAccess(j.access_token, j.expires_in);
 }
 
 export async function logout() {
