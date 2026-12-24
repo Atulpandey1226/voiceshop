@@ -12,6 +12,8 @@ test.describe('wholesaler bills', () => {
       lines: [{ name: 'Cheeni', qty: 50, unit: 'kg', total_rupees: 2000 }],
     } });
     await openApp(page, seed);
+    // slow network: the photo is chosen before the app knows whether AI is on
+    await page.route('**/v1/ai/status', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
     await tab(page, 'Stock');
     await page.getByRole('button', { name: /Wholesaler ke bill/ }).click();
     await page.locator('input[type=file]').setInputFiles({ name: 'bill.png', mimeType: 'image/png', buffer: PNG });

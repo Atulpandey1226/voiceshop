@@ -57,7 +57,7 @@ export default function SupplierBills() {
       const image = await toJpeg(file).catch(() => { throw new Error('Photo nahi khuli. Dusri photo lijiye.'); });
       const r = await api<{ id: string; status: string; already: boolean }>('POST', '/supplier-bills', { image });
       if (r.already) setMsg('Yeh photo pehle se save hai.');
-      else if (status.data?.enabled) await readBill(r.id);
+      else if ((status.data ?? (await api<{ enabled: boolean }>('GET', '/ai/status'))).enabled) await readBill(r.id); // the photo can be quicker than the status
       setOpen(r.id);
       list.reload();
     } catch (e) {
