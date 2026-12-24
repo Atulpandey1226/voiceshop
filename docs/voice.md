@@ -37,7 +37,10 @@ Nothing is guessed silently when it matters:
 | `haan` / `nahi` | Answers a confirmation card |
 | `Sharma ji ke khaate mein` | Bill on udhaar to that customer |
 | `Sharma ji ne 500 diye` | Khata payment received |
-| `atta kitna bacha` | Stock check |
+| `atta kitna bacha` · `cheeni ka stock` | Stock check |
+| `10 kilo cheeni aayi` · `stock mein 10 kilo cheeni jodo` | Goods in |
+| `cheeni ki ginti 20 kilo` · `doodh khatam ho gaya` | Sets the stock to the counted amount (asks first) |
+| `do ande toot gaye aur ek bread kharab` | Takes damaged goods out of stock (asks first) |
 | `aaj kitna bika` | Today's sales |
 
 List mode can be switched off on the billing screen; then every phrase is added as soon as it is heard.
@@ -54,7 +57,9 @@ List mode can be switched off on the billing screen; then every phrase is added 
 
    | Kind of word | Where |
    |---|---|
-   | Another spelling of a word the parser already knows (`haaph` = `half`) | `SPELLINGS` in `normalize.ts` |
+   | Another spelling of a word the parser already knows, in Devanagari or Latin (`शुगर` = `sugar`) | `HEARD_AS` in `vocabulary.ts` |
+   | Another name for the same goods in every shop (`shakkar` = `cheeni`) | `SAME_ITEM` in `vocabulary.ts` |
+   | A container that counts as one packet (`thaili`, `bottle`) | `CONTAINERS` in `vocabulary.ts` |
    | A unit or phrase that needs a pattern (`m l` → `ml`) | `PHRASES` in `normalize.ts` |
    | A number word or fraction (`dhai`, `paune`) | `numbers.ts` |
    | A unit word (`peti`, `katta`) | `UNIT_WORDS` in `parser.ts` |
@@ -68,5 +73,5 @@ Watch for words that mean something else in Hindi. For example `मिली` is
 
 ## Known limits
 
-- The voice corpus (about 70 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
+- The voice corpus (about 220 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
 - In Chrome, speech recognition may be processed by Google's servers. This is stated on the sign-in screen.

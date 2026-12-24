@@ -71,7 +71,7 @@ export default function SupplierBills() {
     <div>
       <h2>Wholesaler ke bill</h2>
       <label className={`btn primary big ${busy ? 'disabled' : ''}`}>
-        {busy || '📷 Bill ki photo lo'}
+        {busy || 'Bill ki photo lo'}
         <input className="file-input" type="file" accept="image/*" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
       </label>
       {msg && <p className="small" role="status">{msg}</p>}
@@ -93,7 +93,7 @@ export default function SupplierBills() {
           {b.status === 'saved' && (
             <div className="right">
               <div>{rs(b.total_paise)}</div>
-              <div className={`small ${b.paid_paise < b.total_paise ? 'warn' : 'ok'}`}>{b.paid_paise < b.total_paise ? `baaki ${rs(b.total_paise - b.paid_paise)}` : 'chukta'}</div>
+              <div className={`small ${b.paid_paise < b.total_paise ? 'low' : 'ok'}`}>{b.paid_paise < b.total_paise ? `baaki ${rs(b.total_paise - b.paid_paise)}` : 'chukta'}</div>
             </div>
           )}
         </button>

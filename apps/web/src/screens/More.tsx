@@ -29,7 +29,7 @@ export default function More({ me, reload, switchShop, onLogout }: { me: Me; rel
       )}
       {!sec && (
         <>
-          {items.filter((x) => x[2]).map(([k, l]) => <button key={k} className="list-row" onClick={() => setSec(k)}>{l} ›</button>)}
+          {items.filter((x) => x[2]).map(([k, l]) => <button key={k} className="list-row" onClick={() => setSec(k)}><span>{l}</span><span className="chev" aria-hidden>›</span></button>)}
           {me.shops.length > 1 && <Button kind="ghost" onClick={() => switchShop(null)}>Dukaan badlo</Button>}
           <Button kind="ghost" onClick={onLogout}>Logout</Button>
           <p className="muted small">Signed in as {me.user.phone_masked} · {s.role}</p>
@@ -312,8 +312,8 @@ function DataSection() {
   return (
     <div>
       <h3>CSV export (har export par PIN)</h3>
-      <div className="seg wrap">
-        {['items', 'customers', 'bills', 'bill_lines', 'payments', 'ledger', 'expenses', 'stock_movements'].map((e) => <button key={e} onClick={() => void download(e)}>{e}</button>)}
+      <div className="chips">
+        {['items', 'customers', 'bills', 'bill_lines', 'payments', 'ledger', 'expenses', 'stock_movements'].map((e) => <button key={e} onClick={() => void download(e)}>{e.replace('_', ' ')}</button>)}
       </div>
       <hr />
       <h3>Account delete</h3>

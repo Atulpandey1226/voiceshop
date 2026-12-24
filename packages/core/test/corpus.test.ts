@@ -16,6 +16,7 @@ function resolveLines(phrases: ItemPhrase[]) {
     const m = matchItem(p.query, items);
     const item = items.find((i) => i.id === m.best?.id);
     if (!item || m.ambiguous) return { item: m.best?.id ?? null, ambiguous: m.ambiguous, query: p.query };
+    if (p.qty.milli === 0) return { item: item.id, qty_milli: 0 }; // "khatam ho gaya"
     const q = resolveQty(p.qty, item);
     return { item: item.id, qty_milli: q.ok ? q.qty_milli : q.code };
   });

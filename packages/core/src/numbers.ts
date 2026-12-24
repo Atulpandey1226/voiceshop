@@ -96,16 +96,25 @@ function wordValue(tok: string): number | null {
   return v === undefined ? null : v * 1000;
 }
 
-/** Try to read a number starting at tokens[i]. Handles "do sau pachaas", "saadhe teen", "dedh", "2.5". */
+const PAV = new Set(['pav', 'pao']);
+
+/** Try to read a number starting at tokens[i]. Handles "do sau pachaas", "saadhe teen", "dedh", "2.5", "teen paav" (= 0.75). */
 export function readNumber(tokens: string[], i: number): NumberToken | null {
+  const n = readPlain(tokens, i);
+  // a paav is a quarter: "dedh paav" = 0.375. "paav" itself was already read as 0.25.
+  if (n && !PAV.has(squash(tokens[i]!)) && PAV.has(squash(tokens[i + n.length] ?? ''))) return { milli: Math.round(n.milli / 4), length: n.length + 1 };
+  return n;
+}
+
+function readPlain(tokens: string[], i: number): NumberToken | null {
   const first = tokens[i];
   if (first === undefined) return null;
   const k = squash(first);
 
   const pre = PREFIX_FRACTIONS.get(k);
   if (pre !== undefined) {
-    const inner = readNumber(tokens, i + 1);
-    if (!inner) return { milli: 1000 + pre, length: 1 }; // "sawa kilo" = 1.25
+    const inner = readPlain(tokens, i + 1);
+    if (!inner || PAV.has(squash(tokens[i + 1]!))) return { milli: 1000 + pre, length: 1 }; // "sawa kilo" = 1.25
     const scale = inner.milli >= 1000 * 100000 ? 100000 : inner.milli >= 1000 * 1000 ? 1000 : inner.milli >= 1000 * 100 ? 100 : 1;
     return { milli: inner.milli + pre * scale, length: inner.length + 1 };
   }

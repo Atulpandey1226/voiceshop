@@ -4,6 +4,20 @@ import { api, newId } from './api';
 
 export const rs = formatPaise;
 
+const ICONS = {
+  bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  items: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  khata: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.5 8H16M12.5 12H16',
+  stock: 'M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10',
+  reports: 'M4 20h16M7 16v-5M12 16V6M17 16V9',
+  more: 'M4 7h16M4 12h16M4 17h16',
+  mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+  close: 'M6 6l12 12M18 6L6 18',
+} as const;
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name]} /></svg>;
+}
+
 export function Button(p: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean; type?: 'button' | 'submit'; big?: boolean; label?: string }) {
   return (
     <button type={p.type ?? 'button'} className={`btn ${p.kind ?? 'primary'} ${p.big ? 'big' : ''}`} onClick={p.onClick} disabled={p.disabled} aria-label={p.label}>
@@ -12,7 +26,7 @@ export function Button(p: { children: ReactNode; onClick?: () => void; kind?: 'p
   );
 }
 
-export function Modal(p: { title: string; children: ReactNode; onClose?: () => void }) {
+export function Modal(p: { title: string; children: ReactNode; onClose?: () => void; hideClose?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('input, button')?.focus();
@@ -25,6 +39,8 @@ export function Modal(p: { title: string; children: ReactNode; onClose?: () => v
       <div className="modal" role="dialog" aria-modal="true" aria-label={p.title} ref={ref}>
         <h2>{p.title}</h2>
         {p.children}
+        {/* last in the page, so opening a sheet still puts the cursor in its first field */}
+        {p.onClose && !p.hideClose && <button type="button" className="plain close" aria-label="Band karo" onClick={p.onClose}><Icon name="close" /></button>}
       </div>
     </div>
   );
@@ -49,7 +65,7 @@ export function PinPad(p: { title: string; note?: string; onDone: (pin: string |
     return () => window.removeEventListener('keydown', k);
   }, [min, p.onDone]);
   return (
-    <Modal title={p.title} onClose={() => p.onDone(null)}>
+    <Modal title={p.title} hideClose onClose={() => p.onDone(null)}>
       {p.note && <p className="muted">{p.note}</p>}
       <div className="pin-dots" aria-live="polite" aria-label={`${pin.length} digits entered`}>
         {Array.from({ length: 6 }, (_, i) => <span key={i} className={i < pin.length ? 'on' : ''} />)}
@@ -95,6 +111,9 @@ export function qtyText(milli: number, unit: string) {
   if (unit === 'kg') return milli < 1000 ? `${milli} g` : `${milli / 1000} kg`;
   return milli < 1000 ? `${milli} ml` : `${milli / 1000} L`;
 }
+
+/** Stock on hand always names its unit: "5 pcs", "2 kg". */
+export const stockText = (milli: number, unit: string) => (unit === 'pcs' ? `${milli / 1000} pcs` : qtyText(milli, unit));
 
 /**
  * One action per tap. A second tap while the first is still running is ignored, and the same client_id is kept

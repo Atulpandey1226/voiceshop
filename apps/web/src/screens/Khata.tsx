@@ -19,12 +19,12 @@ export default function Khata({ me }: { me: Me }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Customer dhoondo" aria-label="Search customers" maxLength={60} />
         {perms.includes('customer.create') && <Button onClick={() => setAdding(true)}>+ Naya</Button>}
       </div>
-      <p>Kul udhaar: <strong>{rs(total)}</strong></p>
+      <div className="stat"><div className="muted small">Kul udhaar</div><div className="stat-v">{rs(total)}</div></div>
       <ErrorText error={list.error} />
       {list.data?.customers.map((c) => (
         <button key={c.id} className="list-row" onClick={() => setOpen(c)}>
-          <div><strong>{c.name}</strong><div className="muted small">{c.phone_masked ?? ''}</div></div>
-          <div className={c.balance_paise > 0 ? 'warn' : 'muted'}>{rs(c.balance_paise)}</div>
+          <div><strong>{c.name}</strong>{c.phone_masked && <div className="muted small">{c.phone_masked}</div>}</div>
+          <div className={c.balance_paise > 0 ? 'low' : 'muted'}>{rs(c.balance_paise)}</div>
         </button>
       ))}
       {adding && <CustomerForm me={me} onClose={() => setAdding(false)} onSaved={() => (setAdding(false), list.reload())} />}
@@ -135,11 +135,6 @@ function Ledger({ me, c, onClose }: { me: Me; c: Customer; onClose: () => void }
   return (
     <Modal title={name} onClose={onClose}>
       <p className="big-text">Baaki: {rs(bal)}</p>
-      {canEdit && !data.data?.customer.anonymised && (
-        <Button kind="ghost" onClick={async () => {
-          try { setEditing((await api<{ customer: FullCustomer }>('GET', `/customers/${c.id}`)).customer); } catch (e) { setErr(e); }
-        }}>Naam / phone badlo</Button>
-      )}
       {canEdit && data.data && !hasOpening && !data.data.customer.anonymised && <OpeningBalance c={c} onDone={data.reload} />}
       {perms.includes('khata.payment') && (
         <div className="row">
@@ -171,6 +166,11 @@ function Ledger({ me, c, onClose }: { me: Me; c: Customer; onClose: () => void }
           </div>
         ))}
       </div>
+      {canEdit && !data.data?.customer.anonymised && (
+        <Button kind="ghost" onClick={async () => {
+          try { setEditing((await api<{ customer: FullCustomer }>('GET', `/customers/${c.id}`)).customer); } catch (e) { setErr(e); }
+        }}>Naam / phone badlo</Button>
+      )}
       {me.current_shop!.role === 'owner' && !data.data?.customer.anonymised && (
         <Button kind="danger" disabled={erase.busy} onClick={() => {
           if (!window.confirm(`${name} ka naam aur phone mita dein? Hisaab ki raqam rahegi.`)) return;

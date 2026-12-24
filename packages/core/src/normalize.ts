@@ -1,6 +1,8 @@
 // Text normalisation for voice transcripts: Devanagari → Latin, lower case, units split,
 // and a "squash" key so spelling variants (aata / atta / आटा) compare equal.
 
+import { HEARD_AS } from './vocabulary';
+
 const VOWELS: Record<string, string> = {
   'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo', 'ऋ': 'ri',
   'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o', 'ऍ': 'e',
@@ -38,6 +40,7 @@ export function devanagariToLatin(input: string): string {
     if (DIGITS[c]) out += DIGITS[c];
     else if (VOWELS[c]) out += VOWELS[c];
     else if (CONSONANTS[c]) {
+      const afterVowel = /[aeiou]$/.test(out);
       out += CONSONANTS[c];
       const next = chars[i + 1];
       if (next === VIRAMA) i++;
@@ -47,7 +50,10 @@ export function devanagariToLatin(input: string): string {
       } else {
         // inherent 'a', dropped at the end of a word (schwa deletion)
         const isWordEnd = !next || !isDevanagariLetter(next) && !NASAL.has(next);
-        if (!isWordEnd) out += 'a';
+        // ... and silent between a vowel and a consonant that has its own vowel: कितना = kitna, सरसों = sarson
+        const n = i + (chars[i + 2] === NUKTA ? 3 : 2);
+        const silent = afterVowel && !!next && !!CONSONANTS[next] && !!chars[n] && (!!MATRAS[chars[n]!] || !!CONSONANTS[chars[n]!]);
+        if (!isWordEnd && !silent) out += 'a';
       }
     } else if (NASAL.has(c)) out += 'n';
     else if (c === 'ः') out += 'h';
@@ -62,6 +68,8 @@ function isDevanagariLetter(c: string): boolean {
 }
 
 const PHRASES: Array<[RegExp, string]> = [
+  // besan, unless a weight comes before it ("500 gram flour")
+  [/(?<!\b(?:\d{2,}|sau|hundred|pachas|pachaas|fifty) )\b(?:gram|g) flour\b/g, ' besan '],
   [/₹\s*/g, ' rs '],
   [/%/g, ' percent '],
   [/\brupaye\b|\brupaiye\b|\brupee?s?\b|\brupay\b|\brs\.?\b|\brupiya\b|\brupaya\b|\brupe\b/g, ' rs '],
@@ -73,7 +81,7 @@ const PHRASES: Array<[RegExp, string]> = [
   // "मिली लीटर" as two words: the litre word was already turned into "l" above
   [/\bmil+[ie]*\s+l\b/g, ' ml '],
   [/\bpiece\b|\bpieces\b|\bpcs\b|\bpc\b|\bpis\b|\bpees\b|\bnag\b|\bpeace\b/g, ' pcs '],
-  [/\bphone\s*pe\b|\bgoogle\s*pay\b|\bg\s*pay\b|\bpay\s*tm\b|\byupiai\b|\byupi\b|\bu\s*p\s*i\b/g, ' upi '],
+  [/\bphone\s*pe\b|\bgoogle\s*(?:pay|pe)\b|\bg\s*pay\b|\bpay\s*tm\b|\byupiai\b|\byupi\b|\bu\s*p\s*i\b/g, ' upi '],
   [/\bkaish\b|\bkesh\b|\bnakad\b|\bnaqad\b/g, ' cash '],
   [/\bkar\s+do\b|\bkardo\b|\bkar\s+dijiye\b|\bkariye\b|\bkaro\b/g, ' karo '],
   [/\bcomplete\b|\bkamplit\b|\bkampleet\b|\bcomplit\b|\bkanpleet\b|\bkampleat\b/g, ' complete '],
@@ -118,8 +126,25 @@ const SPELLINGS: Record<string, string> = {
   rupaye: 'rs', rupaya: 'rs', rupaa: 'rs', rupe: 'rs', rupaye_: 'rs', roopaye: 'rs', roopay: 'rs', roopaya: 'rs',
 };
 
+/** Letters only: aa→a, ee→i, doubled letters → one. "hataao" and "hatao" get the same key. */
+function fold(tok: string): string {
+  return tok.replace(/aa/g, 'a').replace(/ee|ii|ie\b/g, 'i').replace(/oo|uu/g, 'u').replace(/w/g, 'v').replace(/ph/g, 'f').replace(/z/g, 'j').replace(/([a-z])\1+/g, '$1');
+}
+
+const HEARD = new Map<string, string>();
+const HEARD_FOLDED = new Map<string, string>();
+for (const [word, forms] of Object.entries(HEARD_AS)) {
+  for (const f of [word, ...forms.split(' ').filter(Boolean)]) {
+    const latin = devanagariToLatin(f).toLowerCase();
+    if (!HEARD.has(latin)) HEARD.set(latin, word);
+    const k = fold(latin);
+    // very short keys would catch unrelated words
+    if (k.length >= 4 && !HEARD_FOLDED.has(k)) HEARD_FOLDED.set(k, word);
+  }
+}
+
 function latinSpelling(tok: string): string {
-  return SPELLINGS[tok] ?? tok;
+  return SPELLINGS[tok] ?? HEARD.get(tok) ?? HEARD_FOLDED.get(fold(tok)) ?? tok;
 }
 
 /**

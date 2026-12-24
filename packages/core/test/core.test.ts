@@ -278,3 +278,48 @@ describe('schemas', () => {
     expect(schemas.gstin.safeParse('27abcde1234f1z5').success).toBe(true);
   });
 });
+
+describe('words and names every shop shares', () => {
+  const cat = (...names: string[]) => names.map((name) => ({ id: name, name }));
+  const pick = (q: string, ...names: string[]) => {
+    const m = matchItem(q, cat(...names));
+    return m.ambiguous ? 'ask' : m.best?.id;
+  };
+  it('finds an item by its other names without the shopkeeper adding them', () => {
+    expect(pick('shakkar', 'Cheeni', 'Chawal')).toBe('Cheeni');
+    expect(pick('peanut oil', 'Moongfali Tel', 'Sarson Tel')).toBe('Moongfali Tel');
+    expect(pick('प्याज', 'Pyaz', 'Paneer')).toBe('Pyaz');
+    expect(pick('पोटैटो', 'Aloo', 'Pyaz')).toBe('Aloo');
+  });
+  it("the shop's own name wins over a general other name", () => {
+    expect(pick('sugar', 'Sugar', 'Cheeni')).toBe('Sugar');
+    expect(pick('milk', 'Milk', 'Doodh')).toBe('Milk');
+  });
+  it('still asks when several items fit', () => {
+    expect(pick('oil', 'Sarson Tel', 'Refined Tel')).toBe('ask');
+  });
+  it('the very word beats a near miss', () => {
+    expect(pick('paani', 'Paneer', 'Paani Bottle')).toBe('Paani Bottle');
+  });
+  it('does not invent a match', () => {
+    expect(pick('shakkar', 'Namak', 'Chawal')).toBeUndefined();
+  });
+  it('"gram flour" is besan, "500 gram flour" is 500 g of flour', () => {
+    expect(pick('gram flour', 'Besan', 'Atta')).toBe('Besan');
+    expect(parseCommand('500 gram flour').commands[0]).toMatchObject({ intent: 'ADD_TO_BILL', items: [{ query: 'flour', qty: { milli: 500_000, unit: 'g' } }] });
+  });
+  it('daal is lentils after a weight, "put" after an item', () => {
+    expect(parseCommand('500 gram daal').commands[0]).toMatchObject({ items: [{ query: 'daal' }] });
+    expect(parseCommand('do kilo cheeni daal do').commands[0]).toMatchObject({ items: [{ query: 'cheeni', qty: { milli: 2000 } }] });
+  });
+  it('goods words never finish the bill', () => {
+    for (const t of ['doodh khatam ho gaya', 'दूध खत्म हो गया', 'ek doodh kharab ho gaya', 'doodh khatam'])
+      expect(parseCommand(t).commands.map((c) => c.intent), t).not.toContain('COMPLETE_BILL');
+    for (const t of ['ho gaya', 'bill khatam', 'do kilo atta ho gaya', 'bas'])
+      expect(parseCommand(t).commands.map((c) => c.intent), t).toContain('COMPLETE_BILL');
+  });
+  it('a waiting list in Devanagari is not swallowed by stock words', () => {
+    for (const t of ['दो किलो चीनी', 'एक बोतल', 'stock wala atta', 'do packet maggi add karo'])
+      expect(parseCommand(t).commands[0]!.intent, t).toBe('ADD_TO_BILL');
+  });
+});

@@ -37,7 +37,7 @@ export default function Reports({ me }: { me: Me }) {
             <Stat label="Kul udhaar" value={rs(d.udhaar_outstanding_paise)} />
           </div>
           <h3>Payment</h3>
-          {d.payment_split.map((p: any) => <div className="line" key={p.mode + p.status}><span>{p.mode}{p.status === 'pending' ? ' (pending)' : ''}</span><span>{rs(p.amount_paise)}</span></div>)}
+          {d.payment_split.map((p: any) => <div className="line" key={p.mode + p.status}><span className="cap">{p.mode}{p.status === 'pending' ? ' (pending)' : ''}</span><span>{rs(p.amount_paise)}</span></div>)}
           {(d.voids.count > 0 || d.returns_paise > 0 || d.discounts_paise > 0) && (
             <>
               <h3>Dhyan dein</h3>

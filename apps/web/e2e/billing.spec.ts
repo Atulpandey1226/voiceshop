@@ -352,7 +352,7 @@ test.describe('AI help (scripted model)', () => {
     await sheet.getByRole('button', { name: 'Bill mein jodo' }).click();
     await expect(billLines(page)).toHaveCount(2);
     await expect(total(page)).toHaveText('₹132');
-    await expect.poll(async () => ((await seed.call('GET', `/items`)).items as any[]).find((i) => i.id === maggi.id).aliases.map((a: any) => a.alias)).toContain('nudles');
+    await expect.poll(async () => ((await seed.call('GET', `/items`)).items as any[]).find((i) => i.id === maggi.id).aliases.map((a: any) => a.alias)).toContain('noodles');
   });
 
   test('when the AI fails, billing carries on with the normal cards', async ({ page, seed }) => {

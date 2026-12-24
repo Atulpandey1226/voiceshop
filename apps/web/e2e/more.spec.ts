@@ -9,7 +9,7 @@ async function sellCash(page: any, text: string) {
 
 async function more(page: any, section: string) {
   await tab(page, 'More');
-  await page.getByRole('button', { name: `${section} ›` }).click();
+  await page.getByRole('button', { name: section, exact: true }).click();
 }
 
 test.describe('bills: return and void', () => {
@@ -172,7 +172,7 @@ test.describe('staff', () => {
 
     // staff cannot see owner-only sections or the full report
     await tab(sp, 'More');
-    for (const s of ['Staff', 'Data export / account', 'Dukaan settings']) await expect(sp.getByRole('button', { name: `${s} ›` })).toHaveCount(0);
+    for (const s of ['Staff', 'Data export / account', 'Dukaan settings']) await expect(sp.getByRole('button', { name: s, exact: true })).toHaveCount(0);
     await tab(sp, 'Hisaab');
     await expect(sp.getByText(/Aaj \d+ bill/)).toBeVisible();
     await expect(sp.getByText('Andaazan munafa')).toHaveCount(0);

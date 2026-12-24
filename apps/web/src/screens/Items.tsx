@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { squash } from '@voiceshop/core';
 import { api } from '../api';
 import type { Me } from '../App';
-import { Button, ErrorText, Field, Modal, qtyText, rs, toPaise, useAction, useAsync } from '../ui';
+import { Button, ErrorText, Field, Modal, rs, stockText, toPaise, useAction, useAsync } from '../ui';
 import type { Item } from '../types';
 import StarterCatalogue from './StarterCatalogue';
 
@@ -25,11 +26,11 @@ export default function Items({ me }: { me: Me }) {
         <button key={i.id} className="list-row" onClick={() => setEdit(i)}>
           <div>
             <strong>{i.name}</strong> {i.needs_details && <span className="tag">details</span>} {i.needs_count && <span className="tag warn">count</span>}
-            <div className="muted small">{i.aliases.slice(0, 4).map((a) => a.alias).join(', ')}</div>
+            <div className="muted small">{otherNames(i).join(', ')}</div>
           </div>
           <div className="right">
             <div>{rs(i.price_paise)}/{i.unit}</div>
-            <div className={`small ${i.stock_milli <= i.low_level_milli ? 'warn' : 'muted'}`}>{qtyText(i.stock_milli, i.unit)}</div>
+            <div className={`small ${i.stock_milli <= i.low_level_milli ? 'low' : 'muted'}`}>{stockText(i.stock_milli, i.unit)}</div>
           </div>
         </button>
       ))}
@@ -37,6 +38,12 @@ export default function Items({ me }: { me: Me }) {
       {edit && <ItemForm me={me} item={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => (setEdit(null), list.reload())} />}
     </div>
   );
+}
+
+/** Up to four other names, without spellings that sound the same as one already shown ("aata", "aataa"). */
+function otherNames(i: Item): string[] {
+  const seen = new Set([squash(i.name)]);
+  return i.aliases.map((a) => a.alias).filter((a) => !seen.has(squash(a)) && seen.add(squash(a))).slice(0, 4);
 }
 
 function ItemForm({ me, item, onClose, onSaved }: { me: Me; item: Item | null; onClose: () => void; onSaved: () => void }) {

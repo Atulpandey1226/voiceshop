@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, logout, refreshAccess, requestOtp, setLoggedOutHandler, setOwnerPinPrompt, setShopId, verifyOtp } from './api';
 import { schemas } from '@voiceshop/core';
-import { Button, ErrorText, Field, PinPad } from './ui';
+import { Button, ErrorText, Field, Icon, PinPad } from './ui';
 import Billing from './screens/billing/Billing';
 import Items from './screens/Items';
 import Khata from './screens/Khata';
@@ -19,12 +19,12 @@ export interface Me {
 
 type Phase = 'loading' | 'login' | 'pending' | 'pin' | 'shop' | 'app';
 const TABS = [
-  ['bill', 'Bill', '🧾'],
-  ['items', 'Saman', '📦'],
-  ['khata', 'Khata', '📒'],
-  ['stock', 'Stock', '📊'],
-  ['reports', 'Hisaab', '📈'],
-  ['more', 'More', '⚙️'],
+  ['bill', 'Bill'],
+  ['items', 'Saman'],
+  ['khata', 'Khata'],
+  ['stock', 'Stock'],
+  ['reports', 'Hisaab'],
+  ['more', 'More'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const LOCK_AFTER_MS = 5 * 60_000;
@@ -123,9 +123,9 @@ export default function App() {
             {tab === 'more' && <More me={me} reload={() => void loadMe()} switchShop={(id) => void switchShop(id)} onLogout={async () => { await logout(); setMe(null); setPhase('login'); }} />}
           </main>
           <nav className="tabs" aria-label="Main">
-            {TABS.map(([k, label, icon]) => (
+            {TABS.map(([k, label]) => (
               <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>
-                <span aria-hidden>{icon}</span>
+                <Icon name={k} />
                 {label}
               </button>
             ))}

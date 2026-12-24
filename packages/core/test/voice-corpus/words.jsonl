@@ -1,0 +1,149 @@
+{"id":"wd-0001","lang":"hi","text":"दो पैकेट दूध","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"wd-0002","lang":"hi","text":"आधा किलो चीनी","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":500}]}
+{"id":"wd-0003","lang":"hi","text":"एक पाव हल्दी","intent":"ADD_TO_BILL","lines":[{"item":"haldi","qty_milli":250}]}
+{"id":"wd-0004","lang":"hi","text":"ढाई सौ ग्राम जीरा","intent":"ADD_TO_BILL","lines":[{"item":"jeera","qty_milli":250}]}
+{"id":"wd-0005","lang":"hi","text":"डेढ़ किलो प्याज","intent":"ADD_TO_BILL","lines":[{"item":"pyaz","qty_milli":1500}]}
+{"id":"wd-0006","lang":"hi","text":"साढ़े तीन किलो चावल","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":3500}]}
+{"id":"wd-0007","lang":"hi","text":"सवा किलो आटा","intent":"ADD_TO_BILL","lines":[{"item":"atta-loose","qty_milli":1250}]}
+{"id":"wd-0008","lang":"hi","text":"पौने दो किलो आलू","intent":"ADD_TO_BILL","lines":[{"item":"aloo","qty_milli":1750}]}
+{"id":"wd-0009","lang":"hi","text":"एक दर्जन अंडे","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":12000}]}
+{"id":"wd-0010","lang":"hi","text":"पाँच सौ एमएल तेल","intent":"ADD_TO_BILL","lines":[{"item":"tel","qty_milli":500}]}
+{"id":"wd-0011","lang":"hi","text":"बीस रुपये की चीनी","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":435}]}
+{"id":"wd-0012","lang":"hi","text":"दो पीस साबुन","intent":"ADD_TO_BILL","lines":[{"item":"sabun","qty_milli":2000}]}
+{"id":"wd-0013","lang":"hi","text":"तीन डिब्बा माचिस","intent":"ADD_TO_BILL","lines":[{"item":"machis","qty_milli":30000}]}
+{"id":"wd-0014","lang":"hi","text":"एक पेटी पारले जी","intent":"ADD_TO_BILL","lines":[{"item":"parle-g","qty_milli":24000}]}
+{"id":"wd-0015","lang":"hi","text":"दो बोरी चावल","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":50000}]}
+{"id":"wd-0016","lang":"hi","text":"वन केजी शुगर","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":1000}]}
+{"id":"wd-0017","lang":"hi","text":"टू पैकेट मिल्क","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"wd-0018","lang":"hi","text":"थ्री मैगी","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":3000}]}
+{"id":"wd-0019","lang":"hi","text":"फाइव हंड्रेड ग्राम राइस","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":500}]}
+{"id":"wd-0020","lang":"hi","text":"टेन रुपीज का चिप्स","intent":"ADD_TO_BILL","lines":[{"item":"chips","qty_milli":1000}]}
+{"id":"wd-0021","lang":"hi","text":"हाफ केजी शुगर","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":500}]}
+{"id":"wd-0022","lang":"hi","text":"एक लीटर सरसों का तेल","intent":"ADD_TO_BILL","lines":[{"item":"tel","qty_milli":1000}]}
+{"id":"wd-0023","lang":"hi","text":"दो थैली दूध","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"wd-0024","lang":"hi","text":"चार पाउच शैम्पू","intent":"ADD_TO_BILL","lines":[{"item":"shampoo","qty_milli":4000}]}
+{"id":"wd-0025","lang":"hi","text":"दो बोतल पानी","intent":"ADD_TO_BILL","lines":[{"item":"paani","qty_milli":2000}]}
+{"id":"wd-0026","lang":"hi","text":"एक क्विंटल गेहूं","intent":"ADD_TO_BILL","lines":[{"item":"gehun","qty_milli":100000}]}
+{"id":"wd-0027","lang":"hi","text":"दो किलो टमाटर और एक पाव अदरक","intent":"ADD_TO_BILL","lines":[{"item":"tamatar","qty_milli":2000},{"item":"adrak","qty_milli":250}]}
+{"id":"wd-0028","lang":"hi","text":"तीन पाव लहसुन","intent":"ADD_TO_BILL","lines":[{"item":"lahsun","qty_milli":750}]}
+{"id":"wd-0029","lang":"hi","text":"आधा किलो पनीर","intent":"ADD_TO_BILL","lines":[{"item":"paneer","qty_milli":500}]}
+{"id":"wd-0030","lang":"hi","text":"एक किलो दही दो ब्रेड","intent":"ADD_TO_BILL","lines":[{"item":"dahi","qty_milli":1000},{"item":"bread","qty_milli":2000}]}
+{"id":"wd-0031","lang":"hi","text":"सौ ग्राम चाय पत्ती","intent":"ADD_TO_BILL","lines":[{"item":"chaipatti","qty_milli":100}]}
+{"id":"wd-0032","lang":"hi","text":"पचास ग्राम हल्दी पाउडर","intent":"ADD_TO_BILL","lines":[{"item":"haldi","qty_milli":50}]}
+{"id":"wd-0033","lang":"hi","text":"दो सौ ग्राम मूंगफली","intent":"ADD_TO_BILL","lines":[{"item":"moongfali","qty_milli":200}]}
+{"id":"wd-0034","lang":"hi","text":"भैया एक किलो शक्कर देना","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":1000}]}
+{"id":"wd-0035","lang":"hi","text":"पाँच किलो अरहर दाल","intent":"ADD_TO_BILL","lines":[{"item":"dal-arhar","qty_milli":5000}]}
+{"id":"wd-0036","lang":"hi","text":"एक किलो मूंग दाल","intent":"ADD_TO_BILL","lines":[{"item":"dal-moong","qty_milli":1000}]}
+{"id":"wd-0037","lang":"hi","text":"छह अंडे","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":6000}]}
+{"id":"wd-0038","lang":"hi","text":"बारह अंडे","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":12000}]}
+{"id":"wd-0039","lang":"hi","text":"पच्चीस मैगी","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":25000}]}
+{"id":"wd-0040","lang":"hinglish","text":"ek kilo shakkar","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":1000}]}
+{"id":"wd-0041","lang":"hinglish","text":"do kilo onion","intent":"ADD_TO_BILL","lines":[{"item":"pyaz","qty_milli":2000}]}
+{"id":"wd-0042","lang":"hinglish","text":"one kg potato","intent":"ADD_TO_BILL","lines":[{"item":"aloo","qty_milli":1000}]}
+{"id":"wd-0043","lang":"hinglish","text":"half kg tomato","intent":"ADD_TO_BILL","lines":[{"item":"tamatar","qty_milli":500}]}
+{"id":"wd-0044","lang":"hinglish","text":"100 gram ginger","intent":"ADD_TO_BILL","lines":[{"item":"adrak","qty_milli":100}]}
+{"id":"wd-0045","lang":"hinglish","text":"pav kilo garlic","intent":"ADD_TO_BILL","lines":[{"item":"lahsun","qty_milli":250}]}
+{"id":"wd-0046","lang":"hinglish","text":"teen paav cheeni","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":750}]}
+{"id":"wd-0047","lang":"hinglish","text":"dedh paav jeera","intent":"ADD_TO_BILL","lines":[{"item":"jeera","qty_milli":375}]}
+{"id":"wd-0048","lang":"hinglish","text":"aadha paav haldi","intent":"ADD_TO_BILL","lines":[{"item":"haldi","qty_milli":125}]}
+{"id":"wd-0049","lang":"hinglish","text":"200 gram turmeric","intent":"ADD_TO_BILL","lines":[{"item":"haldi","qty_milli":200}]}
+{"id":"wd-0050","lang":"hinglish","text":"100 gram cumin","intent":"ADD_TO_BILL","lines":[{"item":"jeera","qty_milli":100}]}
+{"id":"wd-0051","lang":"hinglish","text":"do thaili doodh","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"wd-0052","lang":"hinglish","text":"ek bottle pani","intent":"ADD_TO_BILL","lines":[{"item":"paani","qty_milli":1000}]}
+{"id":"wd-0053","lang":"hinglish","text":"char pouch shampoo","intent":"ADD_TO_BILL","lines":[{"item":"shampoo","qty_milli":4000}]}
+{"id":"wd-0054","lang":"hinglish","text":"do katte aloo","intent":"ADD_TO_BILL","lines":[{"item":"aloo","qty_milli":100000}]}
+{"id":"wd-0055","lang":"hinglish","text":"ek quintal wheat","intent":"ADD_TO_BILL","lines":[{"item":"gehun","qty_milli":100000}]}
+{"id":"wd-0056","lang":"hinglish","text":"aadha kilo curd","intent":"ADD_TO_BILL","lines":[{"item":"dahi","qty_milli":500}]}
+{"id":"wd-0057","lang":"hinglish","text":"do soap","intent":"ADD_TO_BILL","lines":[{"item":"sabun","qty_milli":2000}]}
+{"id":"wd-0058","lang":"hinglish","text":"ek peti water","intent":"ADD_TO_BILL","lines":[{"item":"paani","qty_milli":12000}]}
+{"id":"wd-0059","lang":"hinglish","text":"250 gram peanut","intent":"ADD_TO_BILL","lines":[{"item":"moongfali","qty_milli":250}]}
+{"id":"wd-0060","lang":"hinglish","text":"ek dabba matchbox","intent":"ADD_TO_BILL","lines":[{"item":"machis","qty_milli":10000}]}
+{"id":"wd-0061","lang":"hinglish","text":"2 packets chips","intent":"ADD_TO_BILL","lines":[{"item":"chips","qty_milli":2000}]}
+{"id":"wd-0062","lang":"hinglish","text":"teen darzan eggs","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":36000}]}
+{"id":"wd-0063","lang":"hinglish","text":"500 gram toor dal aur 2 kilo rice","intent":"ADD_TO_BILL","lines":[{"item":"dal-arhar","qty_milli":500},{"item":"chawal","qty_milli":2000}]}
+{"id":"wd-0064","lang":"hi","text":"मैगी हटाओ","intent":"REMOVE_LINE","item":"maggi"}
+{"id":"wd-0065","lang":"hi","text":"चिप्स हटा दो","intent":"REMOVE_LINE","item":"chips"}
+{"id":"wd-0066","lang":"hi","text":"मैगी निकाल दो","intent":"REMOVE_LINE","item":"maggi"}
+{"id":"wd-0067","lang":"hi","text":"मैगी दो कर दो","intent":"SET_QTY","item":"maggi","qty_milli":2000}
+{"id":"wd-0068","lang":"hi","text":"चीनी तीन किलो कर दो","intent":"SET_QTY","item":"cheeni","qty_milli":3000}
+{"id":"wd-0069","lang":"hi","text":"नहीं","intent":"DENY"}
+{"id":"wd-0070","lang":"hi","text":"नही","intent":"DENY"}
+{"id":"wd-0071","lang":"hi","text":"हाँ","intent":"CONFIRM"}
+{"id":"wd-0072","lang":"hi","text":"हां","intent":"CONFIRM"}
+{"id":"wd-0073","lang":"hi","text":"ओके","intent":"CONFIRM"}
+{"id":"wd-0074","lang":"hi","text":"सही है","intent":"CONFIRM"}
+{"id":"wd-0075","lang":"hi","text":"कैंसिल","intent":"DENY"}
+{"id":"wd-0076","lang":"hi","text":"टोटल कितना हुआ","intent":"TOTAL"}
+{"id":"wd-0077","lang":"hi","text":"टोटल बताओ","intent":"TOTAL"}
+{"id":"wd-0078","lang":"hi","text":"कितना पैसा हुआ","intent":"TOTAL"}
+{"id":"wd-0079","lang":"hi","text":"बिल बनाओ","intent":"COMPLETE_BILL"}
+{"id":"wd-0080","lang":"hi","text":"हो गया","intent":"COMPLETE_BILL"}
+{"id":"wd-0081","lang":"hi","text":"बस इतना","intent":"COMPLETE_BILL"}
+{"id":"wd-0082","lang":"hi","text":"बिल कैंसिल","intent":"CLEAR_BILL"}
+{"id":"wd-0083","lang":"hi","text":"नया बिल","intent":"CLEAR_BILL"}
+{"id":"wd-0084","lang":"hi","text":"कैश","intent":"PAY_CASH"}
+{"id":"wd-0085","lang":"hi","text":"यूपीआई","intent":"PAY_UPI"}
+{"id":"wd-0086","lang":"hi","text":"फोन पे","intent":"PAY_UPI"}
+{"id":"wd-0087","lang":"hi","text":"गूगल पे","intent":"PAY_UPI"}
+{"id":"wd-0088","lang":"hi","text":"ऑनलाइन","intent":"PAY_UPI"}
+{"id":"wd-0089","lang":"hi","text":"कार्ड","intent":"PAY_CARD"}
+{"id":"wd-0090","lang":"hi","text":"उधार","intent":"PAY_CREDIT"}
+{"id":"wd-0091","lang":"hi","text":"बिल रोक दो","intent":"HOLD_BILL"}
+{"id":"wd-0092","lang":"hi","text":"गलत है","intent":"UNDO"}
+{"id":"wd-0093","lang":"hi","text":"दस परसेंट डिस्काउंट","intent":"DISCOUNT","percent_bp":1000}
+{"id":"wd-0094","lang":"hi","text":"बीस रुपये कम करो","intent":"DISCOUNT","amount_paise":2000}
+{"id":"wd-0095","lang":"hi","text":"शर्मा जी ने पांच सौ रुपये दिए","intent":"CREDIT_PAYMENT","customer":"sharma","amount_paise":50000}
+{"id":"wd-0096","lang":"hi","text":"वर्मा जी का कितना बाकी है","intent":"CREDIT_BALANCE","customer":"verma"}
+{"id":"wd-0097","lang":"hi","text":"शर्मा जी के खाते में","intent":"PAY_CREDIT","customer":"sharma"}
+{"id":"wd-0098","lang":"hinglish","text":"Sharma ji ka kitna hai","intent":"CREDIT_BALANCE","customer":"sharma"}
+{"id":"wd-0099","lang":"hi","text":"दस किलो चीनी आई","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0100","lang":"hi","text":"बीस पैकेट मैगी आया","intent":"STOCK_IN","lines":[{"item":"maggi","qty_milli":20000}]}
+{"id":"wd-0101","lang":"hi","text":"पचास किलो आटा खरीदा","intent":"STOCK_IN","lines":[{"item":"atta-loose","qty_milli":50000}]}
+{"id":"wd-0102","lang":"hi","text":"माल आया दस किलो चीनी चालीस रुपये किलो","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000,"unit_cost_paise":4000}]}
+{"id":"wd-0103","lang":"hi","text":"स्टॉक में दस किलो चीनी जोड़ो","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0104","lang":"hinglish","text":"stock mein 10 kilo cheeni jodo","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0105","lang":"hinglish","text":"stock mein 5 kilo pyaz aur 10 maggi add karo","intent":"STOCK_IN","lines":[{"item":"pyaz","qty_milli":5000},{"item":"maggi","qty_milli":10000}]}
+{"id":"wd-0106","lang":"hinglish","text":"cheeni ka stock 10 kilo badhao","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0107","lang":"hi","text":"चीनी का स्टॉक दस किलो बढ़ाओ","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0108","lang":"hinglish","text":"cheeni 10 kilo add karo stock mein","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0109","lang":"hinglish","text":"do bori aloo aaya","intent":"STOCK_IN","lines":[{"item":"aloo","qty_milli":100000}]}
+{"id":"wd-0110","lang":"hinglish","text":"10 kilo cheeni aa gayi hai","intent":"STOCK_IN","lines":[{"item":"cheeni","qty_milli":10000}]}
+{"id":"wd-0111","lang":"hi","text":"दो अंडे टूट गए","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"anda","qty_milli":2000}]}
+{"id":"wd-0112","lang":"hi","text":"एक दूध खराब हो गया","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"wd-0113","lang":"hi","text":"तीन ब्रेड एक्सपायर हो गए","intent":"STOCK_ADJUST","reason":"expiry","lines":[{"item":"bread","qty_milli":3000}]}
+{"id":"wd-0114","lang":"hi","text":"दो किलो आलू सड़ गया","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"aloo","qty_milli":2000}]}
+{"id":"wd-0115","lang":"hinglish","text":"do maggi chuhe kha gaye","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"maggi","qty_milli":2000}]}
+{"id":"wd-0116","lang":"hinglish","text":"ek bread kharab ho gaya","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"bread","qty_milli":1000}]}
+{"id":"wd-0117","lang":"hinglish","text":"do kilo tamatar kharab ho gaye aur teen ande toot gaye","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"tamatar","qty_milli":2000},{"item":"anda","qty_milli":3000}]}
+{"id":"wd-0118","lang":"hi","text":"एक मैगी चोरी हो गई","intent":"STOCK_ADJUST","reason":"theft","lines":[{"item":"maggi","qty_milli":1000}]}
+{"id":"wd-0119","lang":"hi","text":"आधा किलो चीनी घर के लिए","intent":"STOCK_ADJUST","reason":"self_use","lines":[{"item":"cheeni","qty_milli":500}]}
+{"id":"wd-0120","lang":"hinglish","text":"ek anda gir gaya","intent":"STOCK_ADJUST","reason":"damage","lines":[{"item":"anda","qty_milli":1000}]}
+{"id":"wd-0121","lang":"hinglish","text":"cheeni ki ginti 20 kilo","intent":"STOCK_COUNT","lines":[{"item":"cheeni","qty_milli":20000}]}
+{"id":"wd-0122","lang":"hi","text":"चीनी की गिनती बीस किलो","intent":"STOCK_COUNT","lines":[{"item":"cheeni","qty_milli":20000}]}
+{"id":"wd-0123","lang":"hinglish","text":"ginti maggi 45","intent":"STOCK_COUNT","lines":[{"item":"maggi","qty_milli":45000}]}
+{"id":"wd-0124","lang":"hinglish","text":"ginti maggi 45 aur bread 6","intent":"STOCK_COUNT","lines":[{"item":"maggi","qty_milli":45000},{"item":"bread","qty_milli":6000}]}
+{"id":"wd-0125","lang":"hinglish","text":"cheeni ka stock 20 kilo karo","intent":"STOCK_COUNT","lines":[{"item":"cheeni","qty_milli":20000}]}
+{"id":"wd-0126","lang":"hi","text":"चीनी का स्टॉक बीस किलो है","intent":"STOCK_COUNT","lines":[{"item":"cheeni","qty_milli":20000}]}
+{"id":"wd-0127","lang":"hinglish","text":"doodh khatam ho gaya","intent":"STOCK_COUNT","lines":[{"item":"doodh","qty_milli":0}]}
+{"id":"wd-0128","lang":"hi","text":"दूध खत्म हो गया","intent":"STOCK_COUNT","lines":[{"item":"doodh","qty_milli":0}]}
+{"id":"wd-0129","lang":"hinglish","text":"maggi khatam","intent":"STOCK_COUNT","lines":[{"item":"maggi","qty_milli":0}]}
+{"id":"wd-0130","lang":"hinglish","text":"cheeni khatam ho gayi","intent":"STOCK_COUNT","lines":[{"item":"cheeni","qty_milli":0}]}
+{"id":"wd-0131","lang":"hi","text":"चीनी कितनी है","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0132","lang":"hi","text":"चीनी कितना बचा है","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0133","lang":"hi","text":"कितनी चीनी बची है","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0134","lang":"hi","text":"चीनी का स्टॉक","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0135","lang":"hinglish","text":"cheeni ka stock batao","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0136","lang":"hinglish","text":"kitne ande bache hain","intent":"STOCK_CHECK","item":"anda"}
+{"id":"wd-0137","lang":"hinglish","text":"cheeni kitna hai","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0138","lang":"hinglish","text":"paneer hai kya","intent":"STOCK_CHECK","item":"paneer"}
+{"id":"wd-0139","lang":"hi","text":"मैगी कितने बचे हैं","intent":"STOCK_CHECK","item":"maggi"}
+{"id":"wd-0140","lang":"hinglish","text":"potato kitna bacha","intent":"STOCK_CHECK","item":"aloo"}
+{"id":"wd-0141","lang":"hi","text":"स्टॉक अपडेट","intent":"STOCK_UPDATE"}
+{"id":"wd-0142","lang":"hi","text":"स्टॉक बताओ","intent":"STOCK_UPDATE"}
+{"id":"wd-0143","lang":"hinglish","text":"poora stock dikhao","intent":"STOCK_UPDATE"}
+{"id":"wd-0144","lang":"hi","text":"क्या मंगवाना है","intent":"REORDER"}
+{"id":"wd-0145","lang":"hi","text":"आज कितना बिका","intent":"REPORT","period":"today"}
+{"id":"wd-0146","lang":"hi","text":"आज की बिक्री","intent":"REPORT","period":"today","metric":"sales"}
+{"id":"wd-0147","lang":"hi","text":"इस हफ्ते का मुनाफा","intent":"REPORT","period":"this_week","metric":"profit"}
+{"id":"wd-0148","lang":"hi","text":"बिजली का बिल बारह सौ","intent":"EXPENSE","category":"electricity","amount_paise":120000}
+{"id":"wd-0149","lang":"hi","text":"दूध 68 का कर दो","intent":"PRICE_CHANGE","item":"doodh","price_paise":6800}

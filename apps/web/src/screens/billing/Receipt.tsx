@@ -23,7 +23,7 @@ export function Receipt({ done, shop, onNew }: { done: any; shop: any; onNew: ()
       {done.customer_balance_paise !== undefined && <p>Udhaar ab: {rs(done.customer_balance_paise)}</p>}
       {done.upi_payment_id && <p className="small">{upiOk ? 'UPI received ✓' : 'UPI…'}</p>}
       {shop?.bill_footer && <p className="muted small center">{shop.bill_footer}</p>}
-      <div className="row no-print">
+      <div className="actions no-print">
         <WhatsAppButton path={`/whatsapp/bills/${b.id}`} label="WhatsApp raseed" />
         <Button kind="ghost" onClick={() => window.print()}>Print / PDF</Button>
         <Button onClick={onNew}>Naya bill</Button>

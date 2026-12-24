@@ -210,4 +210,59 @@ test.describe('stock', () => {
     await typeCommand(page, 'atta kitna bacha');
     await expect(page.getByRole('log', { name: 'Baatcheet' })).toContainText('Atta: 50 kg bacha hai');
   });
+
+  test('Poora stock: search any item, add goods by the peti with cost, see it in the history', async ({ app: page, seed }) => {
+    const parle = await seed.item('Parle G', 'pcs', 10, { units: [{ name: 'peti', factor_milli: 24_000 }] });
+    await seed.stockIn(parle.id, 5000, 800);
+    await tab(page, 'Stock');
+    await page.getByRole('button', { name: 'Poora stock' }).click();
+    await page.getByLabel('Stock mein dhoondo').fill('parle');
+    await expect(page.locator('.list-row')).toHaveCount(1);
+    await page.locator('.list-row', { hasText: 'Parle G' }).click();
+    const m = page.getByRole('dialog', { name: 'Parle G' });
+    await m.getByRole('button', { name: 'Maal aaya' }).click();
+    await m.getByLabel('Kis hisaab se').selectOption('peti');
+    await m.getByLabel(/Kitna aaya/).fill('2');
+    await m.getByLabel(/Kharid daam/).fill('192');
+    await expect(m.getByRole('status')).toContainText('53');
+    await m.getByRole('button', { name: 'Save' }).dblclick();
+    await expect(m).toBeHidden();
+    expect((await itemsByName(seed))['Parle G']).toMatchObject({ stock_milli: 53_000, cost_paise: 800 });
+
+    await page.locator('.list-row', { hasText: 'Parle G' }).click();
+    await m.getByRole('button', { name: 'Purana hisaab dekho' }).click();
+    const history = page.getByRole('region', { name: 'Stock ka hisaab' });
+    await expect(history.locator('.line')).toHaveCount(2);
+    await expect(history).toContainText('+48');
+  });
+
+  test('voice in Hindi: count, sold out, several damaged items, stock question', async ({ app: page, seed }) => {
+    const stock = async (n: string) => (await itemsByName(seed))[n].stock_milli;
+    const yes = () => page.getByRole('dialog', { name: 'Pakka?' }).getByRole('button', { name: 'Haan' }).click();
+    await typeCommand(page, 'चीनी की गिनती बीस किलो');
+    await expect(page.getByRole('dialog', { name: 'Pakka?' })).toContainText('Cheeni: 50 kg se 20 kg');
+    await yes();
+    await expect.poll(() => stock('Cheeni')).toBe(20_000);
+
+    await typeCommand(page, 'दूध खत्म हो गया');
+    await yes();
+    await expect.poll(() => stock('Doodh')).toBe(0);
+
+    await typeCommand(page, 'do maggi kharab ho gaye aur ek surf toot gaya');
+    await yes();
+    await expect.poll(() => stock('Surf Excel')).toBe(99_000);
+    expect(await stock('Maggi')).toBe(98_000);
+
+    const cheeni = (await itemsByName(seed))['Cheeni'];
+    await seed.stockIn(cheeni.id, 1000); // from another phone
+    await typeCommand(page, 'चीनी कितनी बची है');
+    await expect(page.getByRole('log', { name: 'Baatcheet' })).toContainText('Cheeni: 21 kg bacha hai');
+    await expect(billLines(page)).toHaveCount(0);
+  });
+
+  test('voice stock-in without a unit is not guessed', async ({ app: page, seed }) => {
+    await typeCommand(page, '500 cheeni aayi');
+    await expect(page.getByRole('log', { name: 'Baatcheet' })).toContainText('Stock nahi badla');
+    expect((await itemsByName(seed))['Cheeni'].stock_milli).toBe(50_000);
+  });
 });

@@ -14,7 +14,7 @@ test.describe('khata (udhaar)', () => {
 
     const row = page.locator('.list-row', { hasText: 'Sunita Devi' });
     await expect(row).toContainText('₹350.50');
-    await expect(page.getByText('Kul udhaar:')).toContainText('₹350.50');
+    await expect(page.locator('.stat', { hasText: 'Kul udhaar' })).toContainText('₹350.50');
 
     await row.click();
     const ledger = page.getByRole('dialog', { name: 'Sunita Devi' });

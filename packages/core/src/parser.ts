@@ -3,6 +3,7 @@
 
 import { normalise, squash } from './normalize';
 import { isNumberWord, readNumber } from './numbers';
+import { CONTAINERS } from './vocabulary';
 
 export type SpokenUnit = 'kg' | 'g' | 'l' | 'ml' | 'pcs' | 'dozen' | 'peti' | 'bora' | 'box' | 'packet';
 
@@ -41,6 +42,7 @@ export type Command =
   | { intent: 'RETURN'; items: ItemPhrase[] }
   | { intent: 'STOCK_IN'; items: ItemPhrase[]; unitCost?: { pricePaise: number; unit?: SpokenUnit } }
   | { intent: 'STOCK_ADJUST'; items: ItemPhrase[]; reason: AdjustReason }
+  | { intent: 'STOCK_COUNT'; items: ItemPhrase[] }
   | { intent: 'STOCK_CHECK'; item: string }
   | { intent: 'STOCK_UPDATE' }
   | { intent: 'ADD_ITEM'; name: string; pricePaise?: number; qty?: QtySpec }
@@ -70,7 +72,7 @@ export const INTENT_RISK: Record<Intent, 'none' | 'low' | 'medium' | 'high'> = {
   ADD_TO_BILL: 'low', SET_QTY: 'low', REMOVE_LINE: 'low', DISCOUNT: 'medium', CUSTOM_PRICE: 'medium',
   TOTAL: 'none', COMPLETE_BILL: 'medium', PAY_CASH: 'medium', PAY_UPI: 'medium', PAY_CARD: 'medium',
   PAY_CREDIT: 'high', HOLD_BILL: 'low', RESUME_BILL: 'low', CLEAR_BILL: 'medium', RETURN: 'high',
-  STOCK_IN: 'medium', STOCK_ADJUST: 'high', STOCK_CHECK: 'none', STOCK_UPDATE: 'none', ADD_ITEM: 'medium',
+  STOCK_IN: 'medium', STOCK_ADJUST: 'high', STOCK_COUNT: 'high', STOCK_CHECK: 'none', STOCK_UPDATE: 'none', ADD_ITEM: 'medium',
   PRICE_CHANGE: 'high', CREDIT_PAYMENT: 'high', CREDIT_BALANCE: 'none', EXPENSE: 'medium', REPORT: 'none',
   TOP_ITEMS: 'none', REORDER: 'none', CONFIRM: 'none', DENY: 'none', UNDO: 'medium', HELP: 'none', UNKNOWN: 'none',
 };
@@ -106,6 +108,9 @@ const FILLER = new Set(
     'give', 'me_', 'to', 'aap', 'ap', 'hai', 'he', 'tha', 'karo', 'lo', 'le', 'lena', 'liye', 'sath',
   ].map((w) => squash(w)),
 );
+
+const CONTAINER_WORDS = new Set(CONTAINERS.split(' ').map((w) => squash(w)));
+const QUINTAL = new Set(['kvintal', 'kuntal', 'kvintl', 'quintal', 'kuintal'].map((w) => squash(w)));
 
 function unitOf(tok: string): SpokenUnit | undefined {
   return UNIT_SQUASHED.get(squash(tok));
@@ -152,7 +157,15 @@ export function parseItemPhrases(text: string): ItemPhrase[] {
         cc.hasQty = true;
         continue;
       }
-      const u = unitOf(t) ?? (wasNumber ? AFTER_NUMBER_UNITS.get(squash(t)) : undefined);
+      let u = unitOf(t) ?? (wasNumber ? AFTER_NUMBER_UNITS.get(squash(t)) : undefined);
+      const nextTok = tokens[i + 1];
+      // "do thaili doodh" = 2 packets; "do bottle" alone is the item itself
+      if (!u && wasNumber && nextTok && !isNumberWord(nextTok) && CONTAINER_WORDS.has(squash(t))) u = 'packet';
+      if (!u && wasNumber && QUINTAL.has(squash(t))) {
+        u = 'kg';
+        const c = cur as typeof cur;
+        if (c?.qty.milli !== undefined) c.qty.milli *= 100;
+      }
       // A unit word right after item words ("parle g", "atta packet") is part of the name.
       if (u && !wasNumber && cur && (cur as NonNullable<typeof cur>).words.length) {
         (cur as NonNullable<typeof cur>).words.push(t);
@@ -177,7 +190,9 @@ export function parseItemPhrases(text: string): ItemPhrase[] {
         }
         continue;
       }
-      if (FILLER.has(squash(t)) && t !== 'do') continue;
+      // "daal" is lentils when no item was named yet ("500 gram daal"), otherwise "put" ("cheeni daal do")
+      const lentils = squash(t) === 'dal' && !(cur as typeof cur)?.words.length;
+      if (FILLER.has(squash(t)) && t !== 'do' && !lentils) continue;
       if (t === 'do' && cur && (cur as NonNullable<typeof cur>).words.length) continue; // "maggi do" handled as number above
       const c2 = cur as typeof cur;
       if (c2 && c2.words.length && c2.hasQty && c2.qtyAfterWords) flush();
@@ -238,7 +253,7 @@ const RE = {
   undo: /\b(galat|undo|galti|ulta karo|pichla hatao|wapas karo|vapas karo)\b/,
   help: /\b(kya bol sakta|kya bolun|kya bolu|help|madad|sahayata|what can i say)\b/,
   complete: /\b(complete|bas itna|bas itnaa|bas|ho gaya|ho gya|hogaya|thats all|that is all|bill banao|bill bana do|bill khatam|finish|checkout|khatam)\b/,
-  total: /\b(total|kitna hua|kitne hue|kitna huwa|kitna ho gaya|kul|jod|jodo|what is the total|whats the total)\b/,
+  total: /\b(total|kitna paisa hua|kitne paise hue|kitna paisa|kitne paise|kitna hua|kitne hue|kitna huwa|kitna ho gaya|kul|jod|jodo|what is the total|whats the total)\b/,
   hold: /\b(rok do|roko|rok|hold|baad mein|side mein rakho|ruko bill)\b/,
   resume: /\b(kholo|khol do|resume|wapas lao|vapas lao|open)\b/,
   clear: /\b(bill cancel|cancel bill|clear bill|bill clear|bill hatao|naya bill|new bill|bill mitao|sab hatao)\b/,
@@ -246,8 +261,16 @@ const RE = {
   cash: /\bcash\b/,
   upi: /\bupi\b|\bqr\b|\bscan\b|\bonline\b/,
   card: /\b(card|kard)\b/,
-  stockCheck: /\b(kitna bacha|kitne bache|kitna hai stock|stock kitna|kitna stock|kitni bachi|how much .* left|how many .* left|bacha hai|bache hai|bachi hai)\b/,
-  stockUpdate: /\b(stock update|stock report|stock ki report|stock batao|stock dikhao)\b/,
+  stockCheck: /\bkitn[aie] (?!.*\b(?:bika|hua|udhaar|udhar|baaki|baki)\b).*\bbach[aie]\b|\b(kitna bacha|kitne bache|kitna hai stock|stock kitna|kitna stock|kitni bachi|how much .* left|how many .* left|bacha hai|bache hai|bachi hai)\b/,
+  // "cheeni kitni hai", "cheeni ka stock", "cheeni hai kya". "Sharma ji ka kitna hai" is udhaar, "ka rate kitna hai" a price.
+  stockAsk: /^(?!.*\b(?:rate|bhav|daam|dam|price|total|bill|baaki|baki|udhaar|udhar|khaate|khata|ji|bhai|aunty|hua|hue|bika|bikri|kamaya|paisa|paise|aaya|aaj)\b)(?:(.+?)(?<! k[aie]) kitn[aie] (?:hai|hain|pada hai|padi hai)|kitn[aie] (.+?) (?:hai|hain)|(.+?) k[aie] stock(?: batao| dikhao| hai| kya hai)?|(.+?) hai kya)$/,
+  // the shelf amount itself: "cheeni ki ginti 20 kilo", "cheeni ka stock 20 kilo karo"
+  count: /\b(ginti|stock count)\b/,
+  setStock: /^(.+?) k[aie] stock (.+?)(?: karo| kar| hai| set karo| likh do| likho)?$/,
+  // goods put into stock without "aaya": "stock mein 10 kilo cheeni jodo", "cheeni ka stock 10 kilo badhao"
+  stockAdd: /\bstock mein\b.*\b(jodo|jod do|add|daalo|dalo|daal do|dal do|badhao|badha do|rakho)\b|\b(jodo|jod do|add|daalo|dalo|daal do|dal do) .*\bstock mein\b|\bstock\b.*\b(badhao|badha do|badha)\b/,
+  soldOut: /^(?!.*\b(?:bill|list|kya|sab)\b)(.+?) (?:khatam|finish)(?: (?:ho gaya|ho gayi|ho gaye|hai|ho gya))?$/,
+  stockUpdate: /\b(stock update|stock report|stock ki report|stock batao|stock dikhao|aaj ka stock|poora stock|pura stock)\b/,
   reorder: /\b(kya mangwana|kya mangana|kya mangaana|reorder|what to order|order list|kya lana hai|kya khatam)\b/,
   topItems: /\b(sabse zyada|sabse jyada|sabse jada|best sell|top item|top selling|sabse adhik)\b/,
   report: /\b(kitna bika|kitni bikri|bikri|sale|sales|munafa|munaafa|profit|faayda|fayda|kamai|kamaai|hisaab|hisab|galla|kitna kamaya|kitna aaya)\b/,
@@ -255,7 +278,7 @@ const RE = {
   // longer phrases first, so "maal aaya 10 kg cheeni" matches as a whole; Devanagari arrives as aayaa / aaee / aae
   priceWord: /^(rs|rupay|rupaye|rupaya|rupees?|ka|ki|ke|wala|wali|wale|vaala|vaalee|vaale)$/,
   stockIn: /\b(maal aaya|maal aayaa|maal aaye|maal aaee|maal aaya hai|maal aya|stock aaya|stock aayaa|aa gaya|aa gaye|aa gayi|aa gayaa|aa gaee|aa gae|aagaya|aayi|aaya|aaye|aayaa|aaee|aae|aayee|ayi|aya|aye|aai|received|stock in|khareeda|kharida|khareedaa|kharidaa|purchase|bought)\b/,
-  adjust: /\b(toot|tut|tute|toote|tuta|toota|phat|fat|phoot|kharab|sad gaye|sad gaya|damage|damaged|broken|chori|chura|stolen|theft|expire|expired|expiry|khud ke liye|ghar ke liye|ghar le gaye|self use|gal gaye)\b/,
+  adjust: /\b(chuhe kha gaye|chuhe kha gaya|gir gaya|gir gaye|gir gayi|toot|tut|tute|toote|tuta|toota|phat|fat|phoot|kharab|sad gaye|sad gaya|sad gayi|damage|damaged|broken|chori|chura|stolen|theft|expire|expired|expiry|khud ke liye|ghar ke liye|ghar le gaye|self use|gal gaye)\b/,
   returned: /\b(wapas|vapas|wapis|return|returned|lautaya|lautaye)\b/,
   addItem: /\b(naya item|nayi item|new item|naya saman|naya samaan|naya product|item jodo|item add)\b/,
   remove: /\b(hatao|hata do|hatado|remove|nikalo|nikal do|delete|mat do|cancel)\b/,
@@ -265,7 +288,7 @@ const RE = {
   priceChange: /\b(ka karo|ki karo|ke karo|price|daam|dam|rate badlo|bhav badlo|mrp)\b/,
   paidBy: /^(.+?)\s+(?:ne|has|paid)\b.*?\b(diye|diya|di|de gaye|de gaya|de gayi|jama|paid|bhej|bheje|lautaye)\b/,
   balance: /^(.+?)\s+(?:ka|ki|ke|has|owes)?\s*(?:kitna|kitne|how much)\s*(?:baaki|baki|bakaya|udhaar|udhar|owe|due|hai|dena)/,
-  setQty: /\b(karo)$/,
+  setQty: /(?<!\badd )\bkaro$/,
 };
 
 function cleanName(s: string): string {
@@ -300,14 +323,32 @@ function parseOne(t: string): Command[] {
     if (name && amt) return [{ intent: 'CREDIT_PAYMENT', customer: name, amountPaise: amt }];
   }
   const bal = RE.balance.exec(t);
-  if (bal && !RE.stockCheck.test(t)) {
+  if (bal && !RE.stockCheck.test(t) && !RE.stockAsk.test(t)) {
     const name = cleanName(bal[1]!);
     if (name) return [{ intent: 'CREDIT_BALANCE', customer: name }];
   }
 
-  if (RE.stockUpdate.test(t)) return [{ intent: 'STOCK_UPDATE' }];
+  if (RE.stockUpdate.test(t) && !/^.+ k[aie] stock (?:batao|dikhao)$/.test(t.replace(/^(?:aaj|dukaan) ka /, ''))) return [{ intent: 'STOCK_UPDATE' }];
+  if (RE.stockAdd.test(t) && !RE.report.test(t)) {
+    const items = parseItemPhrases(stripWords(t, /\b(stock|mein|jodo|jod|add|daalo|dalo|daal|dal(?= do$| do )|badhao|badha|rakho|karo|do$)\b/g));
+    if (items.length && items.every((p) => p.qty.milli !== undefined)) return [{ intent: 'STOCK_IN', items }];
+  }
+  if (RE.count.test(t)) {
+    const items = parseItemPhrases(stripWords(t, /\b(ginti|stock|count|karo|hai|hui|likho|likh do)\b/g));
+    if (items.length && items.every((p) => p.qty.milli !== undefined)) return [{ intent: 'STOCK_COUNT', items }];
+  }
+  const set = RE.setStock.exec(t);
+  if (set && isNumberWord(set[2]!.split(' ')[0]!)) {
+    const items = parseItemPhrases(`${set[1]} ${set[2]}`);
+    if (items.length === 1 && items[0]!.qty.milli !== undefined) return [{ intent: 'STOCK_COUNT', items }];
+  }
+  const out = RE.soldOut.exec(t);
+  if (out && !t.split(' ').some(isNumberWord)) return [{ intent: 'STOCK_COUNT', items: [{ query: out[1]!, qty: { milli: 0 } }] }];
   if (RE.reorder.test(t)) return [{ intent: 'REORDER' }];
   if (RE.topItems.test(t)) return [{ intent: 'TOP_ITEMS', period: /\b(aaj|today)\b/.test(t) ? 'today' : periodOrDefault(t, '30d') }];
+  const ask = RE.stockAsk.exec(t);
+  const asked = ask && (ask[1] ?? ask[2] ?? ask[3] ?? ask[4]);
+  if (asked && !t.split(' ').some(isNumberWord)) return [{ intent: 'STOCK_CHECK', item: stripWords(asked, /\b(abhi|bach[aie]|pad[aie]|dukaan mein|ka|ki|ke)\b/g) }];
   if (RE.stockCheck.test(t)) {
     const item = stripWords(t, /\b(kitna|kitne|kitni|bacha|bache|bachi|hai|hain|stock|how much|how many|left|is|are|of|ka|ki|ke|abhi)\b/g);
     if (item) return [{ intent: 'STOCK_CHECK', item }];
@@ -487,13 +528,15 @@ export function parseCommand(raw: string): ParseResult {
   // Trailing "... complete karo" / "... bas itna" after items
   const tail = /(?:^|\s)(complete(?:\s+karo)?|bas itna|bill banao|bill bana do|ho gaya)$/.exec(t);
   let completeAfter = false;
-  if (tail && tail.index > 0) {
+  // "doodh kharab ho gaya", "doodh khatam ho gaya" are about the goods, not "finish the bill"
+  const aboutGoods = tail?.[1] === 'ho gaya' && (RE.adjust.test(t) || RE.soldOut.test(t));
+  if (tail && tail.index > 0 && !aboutGoods) {
     completeAfter = true;
     t = t.slice(0, tail.index).replace(/\s*,\s*$/, '').trim();
   } else if (tail && tail.index === 0) {
     return { normalized, commands: [{ intent: 'COMPLETE_BILL' }], confidence: 0.95 };
   }
-  if (RE.complete.test(t) && t.split(' ').length <= 3) return { normalized, commands: [{ intent: 'COMPLETE_BILL' }], confidence: 0.9 };
+  if (!aboutGoods && !RE.soldOut.test(t) && RE.complete.test(t) && t.split(' ').length <= 3) return { normalized, commands: [{ intent: 'COMPLETE_BILL' }], confidence: 0.9 };
 
   const parsed = parseOne(t);
   if (completeAfter && parsed.every((c) => c.intent === 'UNKNOWN') && t.split(' ').length <= 2) {

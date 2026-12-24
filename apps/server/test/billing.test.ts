@@ -260,6 +260,59 @@ describe('stock', () => {
     expect((await as(O)('POST', '/v1/stock/in', { client_id: uuid(), lines: [{ item_id: xi.id, qty_milli: 1000 }] })).json().error.code).toBe('UNKNOWN_ITEM');
   });
 
+  /** A sale that is still being saved while `run` starts: holds its transaction open, then commits. */
+  const duringSale = async (itemId: string, qtyMilli: number, run: () => Promise<any>) => {
+    const db = await c.su.connect();
+    try {
+      await db.query('begin');
+      await db.query(`insert into stock_movements (id, shop_id, item_id, delta_milli, reason, user_id, device_id) values ($1,$2,$3,$4,'sale',$5,$5)`, [uuid(), O.shopId, itemId, -qtyMilli, O.userId]);
+      const pending = run();
+      await new Promise((r) => setTimeout(r, 300));
+      await db.query('commit');
+      return await pending;
+    } finally {
+      db.release();
+    }
+  };
+
+  it('a count saved while a bill is being saved still ends at the counted amount', async () => {
+    const it1 = await makeItem(as(O), { opening_stock_milli: 10000 });
+    const r = await duringSale(it1.id, 3000, () => as(O)('POST', '/v1/stock/adjust', { client_id: uuid(), item_id: it1.id, reason: 'count_adjust', counted_milli: 5000 }));
+    expect(r.json()).toMatchObject({ stock_milli: 5000, delta_milli: -2000 });
+    expect(await stockOf(it1.id)).toBe(5000);
+  });
+
+  it('average cost uses the stock left after a bill being saved at the same moment', async () => {
+    const it1 = await makeItem(as(O), { cost_paise: 1000, opening_stock_milli: 10000 });
+    await duringSale(it1.id, 9000, () => as(O)('POST', '/v1/stock/in', { client_id: uuid(), lines: [{ item_id: it1.id, qty_milli: 1000, unit_cost_paise: 2000 }] }));
+    expect((await as(O)('GET', `/v1/items/${it1.id}`)).json().item).toMatchObject({ stock_milli: 2000, cost_paise: 1500 });
+  });
+
+  it('writing off more than the app thinks is there flags the item for a count', async () => {
+    const it1 = await makeItem(as(O), { opening_stock_milli: 1000 });
+    await as(O)('POST', '/v1/stock/adjust', { client_id: uuid(), item_id: it1.id, reason: 'damage', qty_milli: 3000 });
+    expect((await as(O)('GET', `/v1/items/${it1.id}`)).json().item).toMatchObject({ stock_milli: -2000, needs_count: true });
+    await as(O)('POST', '/v1/stock/adjust', { client_id: uuid(), item_id: it1.id, reason: 'count_adjust', counted_milli: 0 });
+    expect((await as(O)('GET', `/v1/items/${it1.id}`)).json().item).toMatchObject({ stock_milli: 0, needs_count: false });
+  });
+
+  it('stock lists: a new item is not "unsold for 14 days", days left uses its real age, never-stocked items are separate', async () => {
+    const fresh = await makeItem(as(O), { opening_stock_milli: 20000 });
+    const never = await makeItem(as(O), { opening_stock_milli: undefined });
+    const unsold = await makeItem(as(O), { opening_stock_milli: 5000 });
+    const old = await makeItem(as(O), { opening_stock_milli: 20000 });
+    await c.su.query(`update items set created_at = now() - interval '30 days' where id = $1`, [old.id]);
+    // 10 of 20 sold since yesterday: about a day or two left, not 14
+    await as(O)('POST', '/v1/bills', cashBill([{ id: fresh.id, qty: 10000 }], 10000));
+    const u = (await as(O)('GET', '/v1/stock/update')).json();
+    const has = (k: string, id: string) => u[k].some((i: any) => i.id === id);
+    expect(has('not_sold_14d', unsold.id)).toBe(false);
+    expect(has('not_sold_14d', old.id)).toBe(true);
+    expect(u.finishing_soon.find((i: any) => i.id === fresh.id)?.days_left).toBe(1);
+    expect(has('never_stocked', never.id)).toBe(true);
+    expect(has('out_of_stock', never.id)).toBe(false);
+  });
+
   it('adjustments: staff need PIN; count adjust sets stock to the counted amount', async () => {
     const it1 = await makeItem(as(O), { opening_stock_milli: 12000 });
     const dmg = { client_id: uuid(), item_id: it1.id, reason: 'damage', qty_milli: 3000 };
