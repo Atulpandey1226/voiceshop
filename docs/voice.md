@@ -43,9 +43,26 @@ Nothing is guessed silently when it matters:
 | `10 kilo cheeni aayi` · `stock mein 10 kilo cheeni jodo` | Goods in |
 | `cheeni ki ginti 20 kilo` · `doodh khatam ho gaya` | Sets the stock to the counted amount (asks first) |
 | `do ande toot gaye aur ek bread kharab` | Takes damaged goods out of stock (asks first) |
+| `cheeni ka stock 5 kilo kam karo` | Takes stock out without a reason (asks first; never below zero) |
+| `cheeni ki low limit 5 kilo karo` · `cheeni 5 kilo se kam ho to batana` | Sets the low-stock level |
+| `cheeni ka kharid daam 40 karo` · `... 300 ki peti` | Sets the purchase price |
+| `cheeni ka naam desi khand rakho` · `maggi item hatao` | Renames an item · removes it from the item list (asks first) |
+| `doodh ka rate kitna hai` · `kya khatam hai` · `kya nahi bika` · `stock ki keemat` | Answers questions |
+| `naya customer Ramesh` · `Sharma ji ka khata kholo` · `kiska udhaar sabse zyada hai` | Khata |
+| `Gupta traders ko 5000 diye` · `Gupta traders ko kitna dena hai` | Wholesalers. A payment settles their oldest saved bill first |
+| `stock kholo` · `khata dikhao` · `bill par jao` | Opens a screen |
 | `aaj kitna bika` | Today's sales |
 
 List mode can be switched off on the billing screen; then every phrase is added as soon as it is heard.
+
+### The Stock tab's mic
+
+It understands everything above except bill commands, and goods are never put on a bill there (`parseStockCommand` in `packages/core/src/manage.ts`):
+
+- `cheeni 20 kilo` is a **count**. Amounts collect on screen until `done`; then one sheet shows each item next to what the app has now, and everything is saved together. Unclear amounts are left blank to fill in.
+- `10 kilo cheeni jodo` is goods in, `cheeni 5 kilo kam karo` takes stock out.
+
+Rules for these sentences live in `manage.ts`; what they do lives in `apps/web/src/shop-commands.ts`, shared by both mics.
 
 ## Teaching it a new word
 
@@ -75,5 +92,5 @@ Watch for words that mean something else in Hindi. For example `मिली` is
 
 ## Known limits
 
-- The voice corpus (about 230 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
+- The voice corpus (about 310 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
 - In Chrome, speech recognition may be processed by Google's servers. This is stated on the sign-in screen.

@@ -50,6 +50,36 @@ export async function receiveStock(ctx: ShopCtx, body: { lines: Array<{ item_id:
   return { pid, total };
 }
 
+type Change = { reason: string; qty_milli?: number | undefined; counted_milli?: number | undefined; less_milli?: number | undefined; note?: string | null | undefined };
+
+/** Corrects one locked item: a count sets the stock, `less_milli` lowers it, any other reason writes goods off. */
+async function adjustOne(ctx: ShopCtx, it: any, c: Change) {
+  if (!it) throw E.notFound('Item');
+  let delta: number;
+  if (c.reason === 'count_adjust') {
+    if ((c.counted_milli === undefined) === (c.less_milli === undefined) || c.qty_milli !== undefined) throw E.bad('VALIDATION', 'Give the counted quantity.');
+    if (c.less_milli !== undefined && c.less_milli > it.stock) throw E.conflict('NOT_ENOUGH_STOCK', `${it.name}: there is less stock than that.`, { item_id: it.id });
+    delta = c.counted_milli !== undefined ? c.counted_milli - it.stock : -c.less_milli!;
+  } else {
+    if (c.qty_milli === undefined || c.counted_milli !== undefined || c.less_milli !== undefined) throw E.bad('VALIDATION', 'Give the quantity lost.');
+    delta = -c.qty_milli;
+  }
+  if (it.unit === 'pcs' && !it.allow_loose_pcs && delta % 1000 !== 0) throw E.bad('WHOLE_PIECES', `${it.name}: use whole pieces.`);
+  const mid = uuidv7();
+  if (delta !== 0)
+    await ctx.db.query(
+      `insert into stock_movements (id, shop_id, item_id, delta_milli, reason, ref_type, unit_cost_paise, note, user_id, device_id)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [mid, ctx.shopId, it.id, delta, c.reason, c.counted_milli !== undefined ? 'count' : 'manual', it.avg_cost_paise, c.note ?? null, ctx.userId, ctx.deviceId],
+    );
+  if (c.counted_milli !== undefined) await ctx.db.query('update items set needs_count = false where id = $1', [it.id]);
+  // more written off than the app knew about: the number was wrong, so ask for a count (as billing does)
+  else if (it.stock + delta < 0) await ctx.db.query('update items set needs_count = true where id = $1 and not needs_count', [it.id]);
+  const valuePaise = it.avg_cost_paise ? Math.round((Math.abs(delta) * it.avg_cost_paise) / 1000) : null;
+  await ctx.audit('stock.adjust', 'item', it.id, { stock_milli: it.stock }, { stock_milli: it.stock + delta, reason: c.reason, value_paise: valuePaise });
+  return { movement_id: delta !== 0 ? mid : null, delta_milli: delta, stock_milli: it.stock + delta };
+}
+
 export default async function stockRoutes(app: FastifyInstance, svc: Services) {
   app.addHook('preHandler', async (req) => {
     await authenticate(svc, req);
@@ -74,30 +104,23 @@ export default async function stockRoutes(app: FastifyInstance, svc: Services) {
     return inShop(svc, req, async (ctx) => {
       await ctx.require('stock.adjust');
       const out = await idempotent(ctx, body.client_id, 'stock.adjust', body, async () => {
-        const it = (await lockItems(ctx, [body.item_id])).get(body.item_id);
-        if (!it) throw E.notFound('Item');
-        let delta: number;
-        if (body.reason === 'count_adjust') {
-          if (body.counted_milli === undefined || body.qty_milli !== undefined) throw E.bad('VALIDATION', 'Give the counted quantity.');
-          delta = body.counted_milli - it.stock;
-        } else {
-          if (body.qty_milli === undefined || body.counted_milli !== undefined) throw E.bad('VALIDATION', 'Give the quantity lost.');
-          delta = -body.qty_milli;
-        }
-        if (it.unit === 'pcs' && !it.allow_loose_pcs && delta % 1000 !== 0) throw E.bad('WHOLE_PIECES', 'Use whole pieces.');
-        const mid = uuidv7();
-        if (delta !== 0)
-          await ctx.db.query(
-            `insert into stock_movements (id, shop_id, item_id, delta_milli, reason, ref_type, unit_cost_paise, note, user_id, device_id)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-            [mid, ctx.shopId, it.id, delta, body.reason, body.reason === 'count_adjust' ? 'count' : 'manual', it.avg_cost_paise, body.note ?? null, ctx.userId, ctx.deviceId],
-          );
-        if (body.reason === 'count_adjust') await ctx.db.query('update items set needs_count = false where id = $1', [it.id]);
-        // more written off than the app knew about: the number was wrong, so ask for a count (as billing does)
-        else if (it.stock + delta < 0) await ctx.db.query('update items set needs_count = true where id = $1 and not needs_count', [it.id]);
-        const valuePaise = it.avg_cost_paise ? Math.round((Math.abs(delta) * it.avg_cost_paise) / 1000) : null;
-        await ctx.audit('stock.adjust', 'item', it.id, { stock_milli: it.stock }, { stock_milli: it.stock + delta, reason: body.reason, value_paise: valuePaise });
-        return { movement_id: delta !== 0 ? mid : null, delta_milli: delta, stock_milli: it.stock + delta };
+        return adjustOne(ctx, (await lockItems(ctx, [body.item_id])).get(body.item_id), body);
+      });
+      reply.code(201);
+      return out;
+    });
+  });
+
+  /** A whole shelf count or a spoken list of changes, in one transaction (and with one owner PIN). */
+  app.post('/stock/changes', async (req, reply) => {
+    const body = parse(schemas.StockChanges, req.body);
+    return inShop(svc, req, async (ctx) => {
+      await ctx.require('stock.adjust');
+      const out = await idempotent(ctx, body.client_id, 'stock.changes', body, async () => {
+        const items = await lockItems(ctx, body.lines.map((l) => l.item_id));
+        const lines = [];
+        for (const l of body.lines) lines.push({ item_id: l.item_id, stock_milli: (await adjustOne(ctx, items.get(l.item_id), { ...l, note: body.note })).stock_milli });
+        return { lines };
       });
       reply.code(201);
       return out;

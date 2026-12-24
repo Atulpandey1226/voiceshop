@@ -67,6 +67,13 @@ describe('AI help', () => {
     expect(seen[0].body.response_format.json_schema.schema).toMatchObject({ additionalProperties: false, required: ['items', 'pay'] });
   });
 
+  it('count: zero is an amount, unsaid stays empty, invented items are dropped to "choose", numbers are masked', async () => {
+    reply = { items: [{ said: 'cheeni', number: 1, qty: 0, unit: null }, { said: 'tel', number: null, qty: 1, unit: 'kg' }, { said: 'x', number: 999, qty: null, unit: null }] };
+    const r = await caller(c, O)('POST', '/v1/ai/count', { text: 'cheeni khatam, ek kilo tel 98765 43210' });
+    expect(r.json().items).toEqual([{ said: 'cheeni', item_id: expect.any(String), qty: { milli: 0 } }, { said: 'tel', item_id: null, qty: { milli: 1000, unit: 'kg' } }, { said: 'x', item_id: null, qty: null }]);
+    expect(JSON.stringify(seen.at(-1)!.body)).not.toMatch(/Sharma|43210|price|paise/);
+  });
+
   it('ask: returns only a known report; staff cannot ask', async () => {
     reply = { topic: 'top_items', period: 'this_week' };
     expect((await caller(c, O)('POST', '/v1/ai/ask', { question: 'is hafte kya bika' })).json()).toEqual(reply);

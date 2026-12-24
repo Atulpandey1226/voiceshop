@@ -37,6 +37,7 @@ export class HttpAi implements AiClient {
           messages: [{ role: 'system', content: r.system }, { role: 'user', content }],
           response_format: { type: 'json_schema', json_schema: { name: r.name, strict: true, schema } },
           max_completion_tokens: 3000,
+          temperature: 0, // the same list should be read the same way every time
           ...this.o.extra,
         }),
         redirect: 'error',

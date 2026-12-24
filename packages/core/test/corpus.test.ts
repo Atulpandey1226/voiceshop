@@ -52,7 +52,7 @@ function evaluate(c: any): string[] {
     const m = matchCustomer(first.customer ?? '', customers);
     if (m.best?.id !== c.customer) errs.push(`customer ${first.customer} → ${m.best?.id} ≠ ${c.customer}`);
   }
-  for (const [k, f] of [['amount_paise', 'amountPaise'], ['price_paise', 'pricePaise'], ['percent_bp', 'percentBp'], ['tendered_paise', 'tenderedPaise'], ['period', 'period'], ['metric', 'metric'], ['reason', 'reason'], ['category', 'category']] as const) {
+  for (const [k, f] of [['amount_paise', 'amountPaise'], ['price_paise', 'pricePaise'], ['percent_bp', 'percentBp'], ['tendered_paise', 'tenderedPaise'], ['period', 'period'], ['metric', 'metric'], ['reason', 'reason'], ['category', 'category'], ['group', 'group'], ['screen', 'screen']] as const) {
     if (c[k] !== undefined && first[f] !== c[k]) errs.push(`${k} ${first[f]} ≠ ${c[k]}`);
   }
   if (c.name !== undefined && first.name !== c.name) errs.push(`name ${first.name} ≠ ${c.name}`);

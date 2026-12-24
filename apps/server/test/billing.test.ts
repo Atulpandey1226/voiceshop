@@ -326,6 +326,31 @@ describe('stock', () => {
   });
 });
 
+describe('several stock changes at once', () => {
+  const post = (who: any, lines: any[], client_id = uuid()) => as(who)('POST', '/v1/stock/changes', { client_id, lines });
+  const stockOf = async (id: string) => (await as(O)('GET', `/v1/items/${id}`)).json().item.stock_milli;
+
+  it('counts, takes out and writes off in one go; a retry counts once; staff need one PIN', async () => {
+    const [a, b, d] = [await makeItem(as(O), { opening_stock_milli: 12000 }), await makeItem(as(O), { opening_stock_milli: 9000 }), await makeItem(as(O), { opening_stock_milli: 5000 })];
+    const lines = [{ item_id: a.id, reason: 'count_adjust', counted_milli: 0 }, { item_id: b.id, reason: 'count_adjust', less_milli: 4000 }, { item_id: d.id, reason: 'damage', qty_milli: 1000 }];
+    expect((await post(S, lines)).json().error.code).toBe('OWNER_APPROVAL_REQUIRED');
+    const id = uuid();
+    for (let i = 0; i < 2; i++) expect((await post(O, lines, id)).json().lines.map((l: any) => l.stock_milli)).toEqual([0, 5000, 4000]);
+    expect([await stockOf(a.id), await stockOf(b.id), await stockOf(d.id)]).toEqual([0, 5000, 4000]);
+  });
+
+  it('all or nothing: one bad line leaves every item as it was', async () => {
+    const [a, b] = [await makeItem(as(O), { opening_stock_milli: 12000 }), await makeItem(as(O), { opening_stock_milli: 3000 })];
+    const first = { item_id: a.id, reason: 'count_adjust', counted_milli: 1000 };
+    expect((await post(O, [first, { item_id: b.id, reason: 'count_adjust', less_milli: 4000 }])).json().error.code).toBe('NOT_ENOUGH_STOCK');
+    expect((await post(O, [first, { item_id: uuid(), reason: 'count_adjust', counted_milli: 1000 }])).statusCode).toBe(404);
+    expect((await post(O, [first, first])).statusCode).toBe(400);
+    expect((await post(O, [{ ...first, less_milli: 1000 }])).statusCode).toBe(400);
+    expect((await post(O, [{ item_id: a.id, reason: 'damage', less_milli: 1000 }])).statusCode).toBe(400);
+    expect([await stockOf(a.id), await stockOf(b.id)]).toEqual([12000, 3000]);
+  });
+});
+
 describe('expenses', () => {
   it('everyone can add; staff see only their own', async () => {
     expect((await as(S)('POST', '/v1/expenses', { client_id: uuid(), category: 'tea_snacks', amount_paise: 4000 })).statusCode).toBe(201);

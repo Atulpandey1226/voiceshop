@@ -241,6 +241,20 @@ export const StockAdjust = z.strictObject({
   note: optText(120),
 });
 
+/** Several stock corrections at once (a shelf count, spoken changes): all are saved, or none. */
+export const StockChanges = z.strictObject({
+  client_id: uuid,
+  lines: z.array(z.strictObject({
+    item_id: uuid,
+    reason: adjustReason,
+    qty_milli: qtyMilli.optional(),
+    counted_milli: z.number().int().min(0).max(MAX_QTY_MILLI).optional(),
+    /** for count_adjust: this much less than the app says, whatever that is when it is saved */
+    less_milli: qtyMilli.optional(),
+  })).min(1).max(500).refine((l) => new Set(l.map((x) => x.item_id)).size === l.length, 'the same item is there twice'),
+  note: optText(120),
+});
+
 // ---------- Wholesaler bills ----------
 export const SupplierBillSave = z.strictObject({
   client_id: uuid,
@@ -261,10 +275,14 @@ export const SupplierBillSave = z.strictObject({
   })).max(100),
 });
 export const SupplierBillPaid = z.strictObject({ paid_paise: paise });
+/** Money given to a wholesaler, not to one particular bill. */
+export const SupplierPay = z.strictObject({ client_id: uuid, supplier_name: text(1, 60), amount_paise: positivePaise });
 export const SupplierBillList = z.strictObject({ q: z.string().max(60).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) });
 
 // ---------- AI help ----------
 export const AiVoice = z.strictObject({ text: text(1, 1000) });
+/** A spoken shelf count; longer than one bill. */
+export const AiCount = z.strictObject({ text: text(1, 3000) });
 export const AiAsk = z.strictObject({ question: text(1, 200) });
 /** A shrunk JPEG photo, base64. */
 export const PhotoUpload = z.strictObject({ image: z.string().min(100).max(1_900_000).regex(/^[A-Za-z0-9+/]+={0,2}$/) });

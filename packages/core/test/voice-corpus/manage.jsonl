@@ -1,0 +1,76 @@
+{"id": "mg-0001", "lang": "hinglish", "text": "cheeni ka stock 5 kilo kam karo", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0002", "lang": "hi", "text": "चीनी का स्टॉक पांच किलो कम करो", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0003", "lang": "hinglish", "text": "cheeni ka stock ghatao 5 kilo", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0004", "lang": "hinglish", "text": "stock se 5 kilo cheeni nikalo", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0005", "lang": "hi", "text": "चीनी का स्टॉक पांच किलो घटाओ", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0006", "lang": "hinglish", "text": "stock mein se 5 kilo cheeni hata do", "intent": "STOCK_REDUCE", "lines": [{"item": "cheeni", "qty_milli": 5000}]}
+{"id": "mg-0007", "lang": "hinglish", "text": "stock se do maggi aur ek bread kam karo", "intent": "STOCK_REDUCE", "lines": [{"item": "maggi", "qty_milli": 2000}, {"item": "bread", "qty_milli": 1000}]}
+{"id": "mg-0008", "lang": "hinglish", "text": "cheeni ki low limit 5 kilo karo", "intent": "SET_LOW", "item": "cheeni", "qty_milli": 5000}
+{"id": "mg-0009", "lang": "hi", "text": "चीनी की लिमिट पांच किलो करो", "intent": "SET_LOW", "item": "cheeni", "qty_milli": 5000}
+{"id": "mg-0010", "lang": "hinglish", "text": "cheeni 5 kilo se kam ho to batana", "intent": "SET_LOW", "item": "cheeni", "qty_milli": 5000}
+{"id": "mg-0011", "lang": "hinglish", "text": "jab cheeni 5 kilo se kam ho jaye to batana", "intent": "SET_LOW", "item": "cheeni", "qty_milli": 5000}
+{"id": "mg-0012", "lang": "hinglish", "text": "cheeni ka kam stock alert 5 kilo", "intent": "SET_LOW", "item": "cheeni", "qty_milli": 5000}
+{"id": "mg-0013", "lang": "hinglish", "text": "cheeni ka kharid daam 40 karo", "intent": "SET_COST", "item": "cheeni", "price_paise": 4000}
+{"id": "mg-0014", "lang": "hi", "text": "चीनी का खरीद दाम चालीस रुपये करो", "intent": "SET_COST", "item": "cheeni", "price_paise": 4000}
+{"id": "mg-0015", "lang": "hinglish", "text": "cheeni ka kharid rate 40 rupaye kilo", "intent": "SET_COST", "item": "cheeni", "price_paise": 4000}
+{"id": "mg-0016", "lang": "hinglish", "text": "parle g ka kharid daam 300 ki peti", "intent": "SET_COST", "item": "parle-g", "price_paise": 30000}
+{"id": "mg-0017", "lang": "hinglish", "text": "cheeni ka naam desi khand rakho", "intent": "RENAME_ITEM", "item": "cheeni", "name": "desi khand"}
+{"id": "mg-0018", "lang": "hinglish", "text": "cheeni ka naam badal kar desi khand karo", "intent": "RENAME_ITEM", "item": "cheeni", "name": "desi khand"}
+{"id": "mg-0019", "lang": "hinglish", "text": "maggi item hatao", "intent": "REMOVE_ITEM", "item": "maggi"}
+{"id": "mg-0020", "lang": "hinglish", "text": "maggi item hatao list se", "intent": "REMOVE_ITEM", "item": "maggi"}
+{"id": "mg-0021", "lang": "hinglish", "text": "item maggi delete karo", "intent": "REMOVE_ITEM", "item": "maggi"}
+{"id": "mg-0022", "lang": "hinglish", "text": "saman se maggi hata do", "intent": "REMOVE_ITEM", "item": "maggi"}
+{"id": "mg-0023", "lang": "hi", "text": "मैगी आइटम हटाओ", "intent": "REMOVE_ITEM", "item": "maggi"}
+{"id": "mg-0024", "lang": "hinglish", "text": "doodh ka rate kitna hai", "intent": "PRICE_ASK", "item": "doodh"}
+{"id": "mg-0025", "lang": "hi", "text": "दूध का रेट कितना है", "intent": "PRICE_ASK", "item": "doodh"}
+{"id": "mg-0026", "lang": "hinglish", "text": "doodh ka bhav kya hai", "intent": "PRICE_ASK", "item": "doodh"}
+{"id": "mg-0027", "lang": "hinglish", "text": "doodh kitne ka hai", "intent": "PRICE_ASK", "item": "doodh"}
+{"id": "mg-0028", "lang": "hinglish", "text": "doodh ka daam batao", "intent": "PRICE_ASK", "item": "doodh"}
+{"id": "mg-0029", "lang": "hinglish", "text": "cheeni ka kharid daam kya hai", "intent": "PRICE_ASK", "item": "cheeni"}
+{"id": "mg-0030", "lang": "hinglish", "text": "kaun sa item khatam hai", "intent": "STOCK_LIST", "group": "out_of_stock"}
+{"id": "mg-0031", "lang": "hi", "text": "कौन सा आइटम खत्म है", "intent": "STOCK_LIST", "group": "out_of_stock"}
+{"id": "mg-0032", "lang": "hinglish", "text": "kya khatam hai", "intent": "STOCK_LIST", "group": "out_of_stock"}
+{"id": "mg-0033", "lang": "hinglish", "text": "kya kya khatam ho gaya", "intent": "STOCK_LIST", "group": "out_of_stock"}
+{"id": "mg-0034", "lang": "hinglish", "text": "kya khatam hone wala hai", "intent": "STOCK_LIST", "group": "finishing_soon"}
+{"id": "mg-0035", "lang": "hi", "text": "क्या खत्म होने वाला है", "intent": "STOCK_LIST", "group": "finishing_soon"}
+{"id": "mg-0036", "lang": "hinglish", "text": "kaun sa saman nahi bika", "intent": "STOCK_LIST", "group": "not_sold_14d"}
+{"id": "mg-0037", "lang": "hi", "text": "क्या नहीं बिका", "intent": "STOCK_LIST", "group": "not_sold_14d"}
+{"id": "mg-0038", "lang": "hinglish", "text": "kaun sa saman kam hai", "intent": "STOCK_LIST", "group": "below_low_level"}
+{"id": "mg-0039", "lang": "hinglish", "text": "kis ki ginti karni hai", "intent": "STOCK_LIST", "group": "needs_count"}
+{"id": "mg-0040", "lang": "hinglish", "text": "stock ki keemat kitni hai", "intent": "STOCK_VALUE"}
+{"id": "mg-0041", "lang": "hi", "text": "स्टॉक की कीमत कितनी है", "intent": "STOCK_VALUE"}
+{"id": "mg-0042", "lang": "hinglish", "text": "kitne ka maal hai", "intent": "STOCK_VALUE"}
+{"id": "mg-0043", "lang": "hinglish", "text": "cheeni ka purana hisaab dikhao", "intent": "ITEM_OPEN", "item": "cheeni"}
+{"id": "mg-0044", "lang": "hinglish", "text": "naya customer Ramesh jodo", "intent": "CUSTOMER_ADD", "name": "ramesh"}
+{"id": "mg-0045", "lang": "hi", "text": "नया ग्राहक रमेश जोड़ो", "intent": "CUSTOMER_ADD", "name": "ramesh"}
+{"id": "mg-0046", "lang": "hinglish", "text": "Ramesh ka naya khata kholo", "intent": "CUSTOMER_ADD", "name": "ramesh"}
+{"id": "mg-0047", "lang": "hinglish", "text": "Sharma ji ka khata kholo", "intent": "CUSTOMER_OPEN", "customer": "sharma"}
+{"id": "mg-0048", "lang": "hi", "text": "शर्मा जी का खाता दिखाओ", "intent": "CUSTOMER_OPEN", "customer": "sharma"}
+{"id": "mg-0049", "lang": "hinglish", "text": "kiska udhaar sabse zyada hai", "intent": "TOP_DEBTORS"}
+{"id": "mg-0050", "lang": "hi", "text": "किसका उधार सबसे ज्यादा है", "intent": "TOP_DEBTORS"}
+{"id": "mg-0051", "lang": "hinglish", "text": "kul udhaar kitna hai", "intent": "TOP_DEBTORS"}
+{"id": "mg-0052", "lang": "hinglish", "text": "gupta traders ko 5000 diye", "intent": "SUPPLIER_PAID", "amount_paise": 500000}
+{"id": "mg-0053", "lang": "hi", "text": "गुप्ता ट्रेडर्स को पांच हजार रुपये दिए", "intent": "SUPPLIER_PAID", "amount_paise": 500000}
+{"id": "mg-0054", "lang": "hinglish", "text": "gupta traders ko 5000 rupaye cash diye", "intent": "SUPPLIER_PAID", "amount_paise": 500000}
+{"id": "mg-0055", "lang": "hinglish", "text": "gupta traders ko kitna dena hai", "intent": "SUPPLIER_DUE"}
+{"id": "mg-0056", "lang": "hinglish", "text": "wholesaler ko kitna dena hai", "intent": "SUPPLIER_DUE"}
+{"id": "mg-0057", "lang": "hinglish", "text": "kisko kitna dena hai", "intent": "SUPPLIER_DUE"}
+{"id": "mg-0058", "lang": "hinglish", "text": "stock kholo", "intent": "OPEN_SCREEN", "screen": "stock"}
+{"id": "mg-0059", "lang": "hinglish", "text": "khata dikhao", "intent": "OPEN_SCREEN", "screen": "khata"}
+{"id": "mg-0060", "lang": "hi", "text": "खाता खोलो", "intent": "OPEN_SCREEN", "screen": "khata"}
+{"id": "mg-0061", "lang": "hinglish", "text": "hisaab dikhao", "intent": "OPEN_SCREEN", "screen": "reports"}
+{"id": "mg-0062", "lang": "hinglish", "text": "saman kholo", "intent": "OPEN_SCREEN", "screen": "items"}
+{"id": "mg-0063", "lang": "hinglish", "text": "bill par jao", "intent": "OPEN_SCREEN", "screen": "bill"}
+{"id": "mg-0064", "lang": "hinglish", "text": "wholesaler ke bill dikhao", "intent": "OPEN_SCREEN", "screen": "wholesalers"}
+{"id": "mg-0065", "lang": "hinglish", "text": "open stock", "intent": "OPEN_SCREEN", "screen": "stock"}
+{"id": "mg-0066", "lang": "hinglish", "text": "Raju ko 5000 salary diye", "intent": "EXPENSE", "category": "salary", "amount_paise": 500000}
+{"id": "mg-0067", "lang": "hinglish", "text": "20 rupaye kam karo", "intent": "DISCOUNT", "amount_paise": 2000}
+{"id": "mg-0068", "lang": "hinglish", "text": "bill kholo", "intent": "RESUME_BILL"}
+{"id": "mg-0069", "lang": "hinglish", "text": "aaj ka hisaab dikhao", "intent": "REPORT", "period": "today"}
+{"id": "mg-0070", "lang": "hinglish", "text": "kal ka hisaab", "intent": "REPORT", "period": "yesterday"}
+{"id": "mg-0071", "lang": "hinglish", "text": "maggi hatao", "intent": "REMOVE_LINE", "item": "maggi"}
+{"id": "mg-0072", "lang": "hinglish", "text": "Sharma ji ka kitna baaki hai", "intent": "CREDIT_BALANCE", "customer": "sharma"}
+{"id": "mg-0073", "lang": "hinglish", "text": "naya item jodo haldiram bhujia 50 rupaye", "intent": "ADD_ITEM", "name": "haldiram bhujia", "price_paise": 5000}
+{"id": "mg-9000", "lang": "hinglish", "text": "do kilo cheeni jodo", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
+{"id": "mg-9001", "lang": "hinglish", "text": "दो किलो चीनी जोड़ो", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
+{"id": "mg-9002", "lang": "hinglish", "text": "jodo", "intent": "TOTAL"}

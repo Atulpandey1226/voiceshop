@@ -26,7 +26,7 @@ export const HEARD_AS: Record<string, string> = {
   discount: 'डिस्काउंट', cash: 'कैश नकद', card: 'कार्ड', online: 'ऑनलाइन', account: 'अकाउंट', udhaar: 'उधार उधारी', khaate: 'खाते',
   ka: 'का', ki: 'की', ke: 'के', ko: 'को', kya: 'क्या', abhi: 'अभी', aaj: 'आज', sab: 'सब', bas: 'बस', wala: 'वाला', wali: 'वाली', wale: 'वाले',
   sahi: 'सही', paisa: 'पैसा', paise: 'पैसे', hua: 'हुआ', hue: 'हुए', naya: 'नया', purana: 'पुराना', phone: 'फोन फ़ोन', google: 'गूगल', percent: 'परसेंट प्रतिशत पर्सेंट', baaki: 'बाकी बाक़ी',
-  liye: 'लिए लिये', jama: 'जमा', kholo: 'खोलो', roko: 'रोको', dam: 'दाम', rate: 'रेट', price: 'प्राइस',
+  liye: 'लिए लिये', jama: 'जमा', roko: 'रोको', dam: 'दाम', rate: 'रेट', price: 'प्राइस',
   mangwana: 'मंगवाना मँगवाना', mangana: 'मंगाना मँगाना', hafte: 'हफ्ते हफ़्ते', mahine: 'महीने', pichhle: 'पिछले', kal: 'कल', zyada: 'ज्यादा ज़्यादा', sabse: 'सबसे',
   bijli: 'बिजली', kiraya: 'किराया', kharcha: 'खर्चा ख़र्चा', kharch: 'खर्च', nashta: 'नाश्ता', chai: 'चाय',
   // ---- paying ----
@@ -36,6 +36,10 @@ export const HEARD_AS: Record<string, string> = {
   stock: 'स्टॉक स्टाक stok', update: 'अपडेट', report: 'रिपोर्ट', maal: 'माल', ginti: 'गिनती गिन्ती', count: 'काउंट',
   kharab: 'खराब ख़राब', toot: 'टूट', phoot: 'फूट', sad: 'सड़', chori: 'चोरी', expire: 'एक्सपायर एक्स्पायर', expiry: 'एक्सपायरी', damage: 'डैमेज',
   kharida: 'खरीदा ख़रीदा', chuhe: 'चूहे चूहा', wapas: 'वापस वापिस', return: 'रिटर्न', munafa: 'मुनाफा मुनाफ़ा', hisaab: 'हिसाब',
+  // ---- running the shop: item settings, khata, wholesalers, screens ----
+  item: 'आइटम आयटम', saman: 'सामान समान', naam: 'नाम', limit: 'लिमिट', alert: 'अलर्ट', kharid: 'खरीद ख़रीद', keemat: 'कीमत क़ीमत', bhav: 'भाव', ghatao: 'घटाओ घटाइए', ghata: 'घटा',
+  customer: 'कस्टमर ग्राहक grahak', khata: 'खाता', wholesaler: 'होलसेलर थोकवाला व्होलसेलर holesaler wholesalers', supplier: 'सप्लायर', traders: 'ट्रेडर्स', trader: 'ट्रेडर', kholo: 'खोलो खोलिए', khol: 'खोल', open: 'ओपन', screen: 'स्क्रीन',
+  kaun: 'कौन', sa: 'सा', kis: 'किस', kiska: 'किसका किसके किसकी kiske kiski', dena: 'देना', rakho: 'रखो रखिए', batana: 'बताना', hone: 'होने', settings: 'सेटिंग्स',
   // ---- English item words in Devanagari ----
   sugar: 'शुगर शूगर सुगर', milk: 'मिल्क', rice: 'राइस', salt: 'साल्ट सॉल्ट', oil: 'ऑयल ऑइल आयल', tea: 'टी', coffee: 'कॉफी कॉफ़ी', bread: 'ब्रेड', butter: 'बटर',
   cheese: 'चीज़', egg: 'एग', eggs: 'एग्स', biscuit: 'बिस्किट बिस्कुट बिस्कुट biskut biskit', chips: 'चिप्स', chocolate: 'चॉकलेट चाकलेट', toffee: 'टॉफी टॉफ़ी टाफी',

@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { matchItem, MAX_QTY_MILLI, resolveQty, schemas, type Permission } from '@voiceshop/core';
+import { matchItem, MAX_QTY_MILLI, normalise, resolveQty, schemas, type Permission } from '@voiceshop/core';
 import { authenticate, IdParam, inShop, parse, type Services, type ShopCtx } from '../context';
-import { AI_PROVIDERS, AiError } from '../lib/ai';
+import { AI_PROVIDERS, AiError, type AiClient } from '../lib/ai';
 import { AppError, E } from '../lib/errors';
 
 /**
@@ -19,6 +19,7 @@ const PERIODS = ['today', 'yesterday', '7d', '30d', 'this_week', 'last_week', 't
 const VoiceOut = z.strictObject({ items: z.array(z.strictObject({ said: z.string(), number: z.number().nullable(), qty: z.number(), unit: z.enum(UNITS).nullable() })),
   pay: z.enum(['none', 'cash', 'upi', 'card', 'credit', 'any']), // after items: asked first, the model tended to skip the items
 });
+const CountOut = z.strictObject({ items: z.array(z.strictObject({ said: z.string(), number: z.number().nullable(), qty: z.number().nullable(), unit: z.enum(UNITS).nullable() })) });
 const AskOut = z.strictObject({ topic: z.enum(TOPICS), period: z.enum(PERIODS) });
 const PhotoOut = z.strictObject({
   supplier: z.string().nullable(), bill_no: z.string().nullable(), date: z.string().nullable(), total_rupees: z.number().nullable(),
@@ -47,6 +48,35 @@ export function candidates<T extends { id: string; name: string; aliases: string
   for (const w of text.split(/\s+/).slice(0, 80))
     for (const c of matchItem(w, items, 8).candidates) best.set(c.id, Math.max(best.get(c.id) ?? 0, c.score));
   return items.filter((i) => best.has(i.id)).sort((a, b) => best.get(b.id)! - best.get(a.id)!).slice(0, max);
+}
+
+const heard = (s: string) => s.replace(/[\u0000-\u001f<>]/g, '').slice(0, 60);
+// Latin letters: the model garbled some Hindi script
+const prompt = (list: Array<{ name: string; unit: string }>, text: string) =>
+  `ITEMS:\n${list.map((i, n) => `${n + 1}. ${i.name} (${i.unit})`).join('\n')}\n\nSAID: ${normalise(text).replace(/[\d०-९][\d०-९\s-]{6,}/g, '#')}`;
+
+/** What is on the shelf, as the shopkeeper said it. Only a proposal: the app compares it with its own reading and the shopkeeper checks it. */
+export async function readCountAi(ai: AiClient, list: Array<{ id: string; name: string; unit: string }>, text: string) {
+  const out = await ai.json({
+    name: 'stock_count', schema: CountOut,
+    system: `An Indian shopkeeper is counting stock aloud (Hindi, Hinglish or English, often misheard by speech-to-text). List how much of each item is on the shelf.
+- List EVERY item said, in order, one entry each. Never skip, merge or add items. A comma can be only a pause: "atta, 50 kilo" is one item.
+- said: the words for that item, without the quantity, as heard.
+- number: the matching number from ITEMS, allowing for spelling and mishearing. If several ITEMS fit and the words do not say which one ("tel" when there are three oils), or none fits: null. Never force a match.
+- qty: the amount said. "khatam" or "nahi hai" = 0. Not said: null. dedh 1.5, dhai 2.5, pav 0.25, aadha 0.5, "saadhe teen" 3.5. A quantity can come before or after its item.
+- unit: only if it was said, otherwise null. Never add a unit yourself.
+Example: "atta, 50 kg, doodh khatam 500 besan" is three entries: atta 50 kg; doodh 0 with unit null; besan 500 with unit null. There are often no commas.
+Return an empty list only when no goods are named at all. ${DATA_RULE}`,
+    text: prompt(list, text),
+  });
+  return out.items.slice(0, 100).map((x) => {
+    const milli = x.qty === null ? -1 : Math.round(x.qty * 1000);
+    return {
+      said: heard(x.said),
+      item_id: x.number === null ? null : list[x.number - 1]?.id ?? null, // an invented number becomes "choose yourself"
+      qty: milli >= 0 && milli <= MAX_QTY_MILLI ? { milli, ...(x.unit ? { unit: x.unit } : {}) } : null,
+    };
+  });
 }
 
 export default async function aiRoutes(app: FastifyInstance, svc: Services) {
@@ -102,24 +132,31 @@ export default async function aiRoutes(app: FastifyInstance, svc: Services) {
       system: `You read what an Indian shopkeeper said (Hindi, Hinglish or English, often misheard by speech-to-text) and list the items for a bill.
 - List EVERY item said, in order, one entry each. Never skip, merge or add items.
 - said: the words for that item, without the quantity, as heard.
-- number: the matching number from ITEMS, allowing for spelling and mishearing (maggie = Maggi, sarso ka tel = Sarson Tel). A description that clearly means one item counts (meetha safed daana = Cheeni). Words that are not a product or mean nothing to you: null. Never force a match.
-- qty: the amount said for that item, 1 if not said. dedh 1.5, dhai 2.5, pav 0.25, aadha 0.5, "saadhe teen" 3.5. A quantity can come before or after its item.
+- number: the matching number from ITEMS, allowing for spelling and mishearing (maggie = Maggi, sarso ka tel = Sarson Tel). A description that clearly means one item counts (meetha safed daana = Cheeni). Words that are not a product or mean nothing to you: null. If several ITEMS fit and the words do not say which one ("tel" when there are three oils): null. Never force a match.
+- qty: the amount said for that item, 1 if not said. An amount of money ("100 rupaye ka tel") is not a quantity. dedh 1.5, dhai 2.5, pav 0.25, aadha 0.5, "saadhe teen" 3.5. A quantity can come before or after its item.
 - unit: as said, null if not said.
-- If they are not naming items to buy, return an empty list. Talk around the list (theek hai, sirf, bas, bhaiya) is not an item.
+- There are often no commas: "aataa do kg maggi das 5 kg cheenee ande" is four entries: aataa 2 kg, maggi 10, cheenee 5 kg, ande 1. kg, g, l, ml, pcs are units; do, teen, paanch, das... are amounts.
+- Only if no goods are named at all, return an empty list. Talk around the list (theek hai, sirf, bas, bhaiya) is not an item.
 - pay: only if they say how they will pay or that the bill is finished: upi (QR, scan, PhonePe, Google Pay, Paytm, online), cash, card, credit (udhaar, khata), any (finished or paying, no way named). Speech-to-text often writes "QR" as "kar" or "kyu aar". Otherwise none. Paying words are never an item. One sentence can hold both: still list EVERY item, with number null when it is not in ITEMS. ${DATA_RULE}`,
-      text: `ITEMS:\n${list.map((i, n) => `${n + 1}. ${i.name} (${i.unit})`).join('\n')}\n\nSAID: ${text.replace(/[\d०-९][\d०-९\s-]{6,}/g, '#')}`,
+      text: prompt(list, text),
     }));
     return {
       pay: out.pay,
       items: out.items.slice(0, 40).map((x) => {
         const milli = Math.round(x.qty * 1000);
         return {
-          said: x.said.replace(/[\u0000-\u001f<>]/g, '').slice(0, 60),
+          said: heard(x.said),
           item_id: x.number === null ? null : list[x.number - 1]?.id ?? null, // an invented number becomes "choose yourself"
           qty: milli > 0 && milli <= MAX_QTY_MILLI ? { milli, ...(x.unit ? { unit: x.unit } : {}) } : null,
         };
       }),
     };
+  });
+
+  app.post('/ai/count', async (req) => {
+    const { text } = parse(schemas.AiCount, req.body);
+    const items = await prepare(req, 'item.create', loadItems); // reading changes nothing; saving the count has its own check (staff: owner PIN)
+    return { items: await guarded(readCountAi(svc.ai!, candidates(text, items, 80), text)) };
   });
 
   app.post('/ai/ask', async (req) => {

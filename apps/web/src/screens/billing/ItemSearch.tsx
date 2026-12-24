@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { matchItem, SHOP_TYPES, STARTER_ITEMS, type ItemPhrase, type StarterItem } from '@voiceshop/core';
 import { api } from '../../api';
+import { properName } from '../../shop-commands';
 import { Button, ErrorText, Field, Modal, toPaise, useAction } from '../../ui';
 import type { Item } from '../../types';
 
@@ -37,18 +38,17 @@ function unitSaid(u: ItemPhrase['qty']['unit']): 'pcs' | 'kg' | 'l' {
   return u === 'kg' || u === 'g' || u === 'bora' ? 'kg' : u === 'l' || u === 'ml' ? 'l' : 'pcs';
 }
 
-export function QuickAdd({ phrase, onClose, onCreated }: { phrase: ItemPhrase; onClose: () => void; onCreated: (i: Item) => void }) {
+export function QuickAdd({ phrase, pricePaise, onClose, onCreated }: { phrase: ItemPhrase; /** said with the name: "naya item Kurkure 20 rupaye" */ pricePaise?: number | undefined; onClose: () => void; onCreated: (i: Item) => void }) {
   const name = phrase.query;
   const [ready] = useState(() => known(name));
-  // Hindi speech arrives with long vowels spelled out: "chaadar" → "Chadar"
-  const [n, setN] = useState(ready?.name ?? name.replace(/aa/g, 'a').replace(/\b\w/g, (m) => m.toUpperCase()));
-  const [price, setPrice] = useState(ready ? String(ready.price_paise / 100) : '');
+  const [n, setN] = useState(ready?.name ?? properName(name));
+  const [price, setPrice] = useState(pricePaise !== undefined ? String(pricePaise / 100) : ready ? String(ready.price_paise / 100) : '');
   const [unit, setUnit] = useState<'pcs' | 'kg' | 'l'>(ready?.unit ?? unitSaid(phrase.qty.unit));
   const [err, setErr] = useState<unknown>(null);
   const act = useAction();
   return (
     <Modal title="Naya item" onClose={onClose}>
-      {ready && <p className="small warn">Ready list se mila. Daam andaaza hai, check karein.</p>}
+      {ready && pricePaise === undefined && <p className="small warn">Ready list se mila. Daam andaaza hai, check karein.</p>}
       <Field label="Naam"><input value={n} maxLength={60} onChange={(e) => setN(e.target.value)} /></Field>
       <Field label="Daam (₹ per piece / kg / litre)"><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
       <div className="seg">

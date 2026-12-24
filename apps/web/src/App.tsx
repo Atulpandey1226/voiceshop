@@ -3,6 +3,7 @@ import { api, ApiError, enterWithPin, logout, pinLoginAllowed, refreshAccess, re
 import { schemas } from '@voiceshop/core';
 import { Button, ErrorText, Field, Icon, PinPad } from './ui';
 import { AiMeter } from './AiMeter';
+import type { Goal } from './shop-commands';
 import Billing from './screens/billing/Billing';
 import Items from './screens/Items';
 import Khata from './screens/Khata';
@@ -34,6 +35,9 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [me, setMe] = useState<Me | null>(null);
   const [tab, setTab] = useState<Tab>('bill');
+  // a screen opened by voice, with what to show there; tapping a tab clears it
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const go = useCallback((g: Goal) => { setGoal(g); setTab(g.screen === 'wholesalers' ? 'stock' : g.screen); }, []);
   const [pinAsk, setPinAsk] = useState<{ reason: string; resolve: (p: string | null) => void } | null>(null);
   const [locked, setLocked] = useState(false);
   const lastActive = useRef(Date.now());
@@ -116,16 +120,16 @@ export default function App() {
             <span className="top-right"><AiMeter refreshKey={me} /><span className="muted small">{me.current_shop.role}</span></span>
           </header>
           <main>
-            {tab === 'bill' && <Billing me={me} />}
+            {tab === 'bill' && <Billing me={me} go={go} />}
             {tab === 'items' && <Items me={me} />}
-            {tab === 'khata' && <Khata me={me} />}
-            {tab === 'stock' && <Stock me={me} />}
+            {tab === 'khata' && <Khata me={me} goal={goal} />}
+            {tab === 'stock' && <Stock me={me} goal={goal} go={go} />}
             {tab === 'reports' && <Reports me={me} />}
             {tab === 'more' && <More me={me} reload={() => void loadMe()} switchShop={(id) => void switchShop(id)} onLogout={async () => { await logout(); setMe(null); setPhase('login'); }} />}
           </main>
           <nav className="tabs" aria-label="Main">
             {TABS.map(([k, label]) => (
-              <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>
+              <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setGoal(null); setTab(k); }} aria-current={tab === k ? 'page' : undefined}>
                 <Icon name={k} />
                 {label}
               </button>

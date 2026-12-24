@@ -97,6 +97,7 @@ input:disabled { opacity: .6; }
 .voice-row { display: flex; gap: 12px; align-items: center; }
 .mic { width: 80px; height: 80px; border-radius: 50%; border: 0; background: var(--brand); color: var(--brand-text); flex: none; display: flex; align-items: center; justify-content: center; }
 .mic .icon { width: 36px; height: 36px; }
+.small-mic { width: 56px; height: 56px; } .small-mic .icon { width: 26px; height: 26px; }
 .mic.on { background: var(--danger); color: var(--card); animation: pulse 1.4s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
 @media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }

@@ -71,11 +71,12 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 
 - **Login:** phone OTP, PIN, owner box at login (skips the new-device wait), device approval for staff, owner PIN for risky actions.
 - **Billing:** by voice or typing. Several items in one sentence, amount-based ("100 rs ka tel"), sawa/saadhe/paune/dedh/dhai, half/quarter, ml/g, peti/bora/dozen packs. List mode (say everything, then "done"). Hold up to 5 bills, undo. The draft survives a reload.
-- **Ready list:** kirana (169 items), medical, hardware, stationery, imported in one tap; oil and milk by kg or litre.
+- **Ready list:** kirana (225 items), medical, hardware, stationery, imported in one tap; oil and milk by kg or litre.
 - **AI help (optional, off by default):** unclear spoken lists, report questions, reading wholesaler bills. It only proposes; a person confirms.
 - **Payment:** cash with change, UPI QR for the exact amount, card, udhaar with a credit limit. Returns, voids (reason + owner PIN).
 - **Khata:** customers, opening udhaar from the paper khata, payments received, edit customer, erase on request.
 - **Stock:** full list with search and value, stock in (by unit or peti) with average cost, count by screen or voice, history per item, damage/expiry/count adjustments, low-stock alerts, pack sizes.
+- **Voice for the whole shop:** a mic on the Stock tab too: count a shelf aloud and save it once, goods in, reduce stock, low-stock limit, purchase price, rename or remove items, stock questions, open a khata, pay a wholesaler, open any screen. [All commands](docs/voice.md#spoken-words-the-shopkeeper-should-know).
 - **Wholesaler bills:** photo stored, AI reads it, checked lines add stock and cost once, amount owed per wholesaler.
 - **WhatsApp (click-to-send):** bill receipt, udhaar reminder with UPI ID, payment received, owner's daily summary.
 - **Reports:** sales, estimated profit, payment split, top items, udhaar, staff voids/returns, expenses. Audit log, CSV export.
@@ -85,9 +86,9 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | 346 | Voice parser (incl. a corpus of shop sentences, Devanagari), money and bill maths (property-based), units, permissions |
-| `apps/server` | 153 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
-| `apps/web/e2e` | 81 | The real web app in Chromium at phone size, against the real API and a throwaway database |
+| `packages/core` | 439 | Voice parser (incl. a corpus of shop sentences, Devanagari), money and bill maths (property-based), units, permissions |
+| `apps/server` | 157 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
+| `apps/web/e2e` | 97 | The real web app in Chromium at phone size, against the real API and a throwaway database |
 
 The browser tests drive the app like a shopkeeper: OTP login and PIN, billing by typing and by voice (a fake microphone, Hinglish
 and Devanagari, list mode, "haan" by voice), cash / UPI / card / udhaar with credit limit and owner PIN, hold and resume, undo,

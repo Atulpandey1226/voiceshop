@@ -156,7 +156,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
       live = false;
     };
   }, [...deps, n]);
-  return { ...state, reload: () => setN((x) => x + 1) };
+  return { ...state, reload: () => setN((x) => x + 1), /** newer data fetched some other way */ set: (data: T) => set({ data, loading: false }) };
 }
 
 /**

@@ -131,6 +131,25 @@ describe('wholesaler bills', () => {
     expect((await call('GET', '/v1/audit/verify')).json().ok).toBe(true);
   });
 
+  it('money given to a wholesaler pays the oldest bill first, once, and never more than is owed', async () => {
+    const call = caller(c, O);
+    const save = async (date: string, paid: number) => {
+      const { id } = (await upload()).json();
+      await call('POST', `/v1/supplier-bills/${id}/save`, body({ supplier_name: 'Verma Agency', bill_date: date, total_paise: 100000, paid_paise: paid }));
+      return id;
+    };
+    const [late, early] = [await save('2026-11-10', 0), await save('2026-11-01', 40000)];
+    const paid = async (id: string) => (await call('GET', `/v1/supplier-bills/${id}`)).json().bill.paid_paise;
+    const pay = { client_id: uuid(), supplier_name: 'verma agency', amount_paise: 90000 };
+    for (let i = 0; i < 2; i++) expect((await call('POST', '/v1/supplier-bills/pay', pay)).json()).toEqual({ ok: true, due_paise: 70000 });
+    expect([await paid(early), await paid(late)]).toEqual([100000, 30000]);
+    const more = { client_id: uuid(), supplier_name: 'Verma Agency', amount_paise: 70001 };
+    expect((await call('POST', '/v1/supplier-bills/pay', more)).json().error.code).toBe('PAID_TOO_MUCH');
+    expect((await caller(c, S)('POST', '/v1/supplier-bills/pay', { ...more, amount_paise: 1 })).statusCode).toBe(403);
+    expect((await caller(c, X)('POST', '/v1/supplier-bills/pay', { ...more, amount_paise: 1 })).json().error.code).toBe('PAID_TOO_MUCH');
+    expect(await paid(late)).toBe(30000);
+  });
+
   it('drafts can be thrown away; saved bills cannot be deleted or rewritten, even in the database', async () => {
     const call = caller(c, O);
     const d = (await upload()).json().id;

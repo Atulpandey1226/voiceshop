@@ -179,11 +179,10 @@ test.describe('staff', () => {
     await tab(sp, 'Saman');
     await expect(sp.getByRole('button', { name: 'Ready list se items jodo' })).toHaveCount(0);
 
-    // a voice price change by staff is refused by the server
+    // a voice price change by staff is refused (the server refuses it too: apps/server/test)
     await tab(sp, 'Bill');
     await typeCommand(sp, 'maggi ka daam 20 rupay');
-    await sp.getByRole('dialog', { name: 'Pakka?' }).getByRole('button', { name: 'Haan' }).click();
-    await expect(sp.getByRole('alert')).toContainText('not allowed');
+    await expect(sp.getByRole('log', { name: 'Baatcheet' })).toContainText('Iski permission nahi hai');
     const maggi = ((await seed.call('GET', '/items')).items as any[]).find((i) => i.name === 'Maggi');
     expect(maggi.price_paise).toBe(1400);
 

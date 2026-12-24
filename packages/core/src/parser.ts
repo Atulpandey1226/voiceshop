@@ -4,6 +4,7 @@
 import { normalise, squash } from './normalize';
 import { isNumberWord, readNumber } from './numbers';
 import { CONTAINERS } from './vocabulary';
+import { parseManage, type Screen, type StockGroup } from './manage';
 
 export type SpokenUnit = 'kg' | 'g' | 'l' | 'ml' | 'pcs' | 'dozen' | 'peti' | 'bora' | 'box' | 'packet';
 
@@ -43,7 +44,22 @@ export type Command =
   | { intent: 'STOCK_IN'; items: ItemPhrase[]; unitCost?: { pricePaise: number; unit?: SpokenUnit } }
   | { intent: 'STOCK_ADJUST'; items: ItemPhrase[]; reason: AdjustReason }
   | { intent: 'STOCK_COUNT'; items: ItemPhrase[] }
+  | { intent: 'STOCK_REDUCE'; items: ItemPhrase[] }
   | { intent: 'STOCK_CHECK'; item: string }
+  | { intent: 'STOCK_LIST'; group: StockGroup }
+  | { intent: 'STOCK_VALUE' }
+  | { intent: 'PRICE_ASK'; item: string; cost?: true }
+  | { intent: 'SET_LOW'; item: string; qty: QtySpec }
+  | { intent: 'SET_COST'; item: string; pricePaise: number; unit?: SpokenUnit }
+  | { intent: 'RENAME_ITEM'; item: string; name: string }
+  | { intent: 'REMOVE_ITEM'; item: string }
+  | { intent: 'ITEM_OPEN'; item: string }
+  | { intent: 'CUSTOMER_ADD'; name?: string; phone?: string }
+  | { intent: 'CUSTOMER_OPEN'; customer: string }
+  | { intent: 'TOP_DEBTORS' }
+  | { intent: 'SUPPLIER_DUE'; supplier?: string }
+  | { intent: 'SUPPLIER_PAID'; supplier: string; amountPaise: number }
+  | { intent: 'OPEN_SCREEN'; screen: Screen }
   | { intent: 'STOCK_UPDATE' }
   | { intent: 'ADD_ITEM'; name: string; pricePaise?: number; qty?: QtySpec }
   | { intent: 'PRICE_CHANGE'; item: string; pricePaise: number }
@@ -74,6 +90,9 @@ export const INTENT_RISK: Record<Intent, 'none' | 'low' | 'medium' | 'high'> = {
   PAY_CREDIT: 'high', HOLD_BILL: 'low', RESUME_BILL: 'low', CLEAR_BILL: 'medium', RETURN: 'high',
   STOCK_IN: 'medium', STOCK_ADJUST: 'high', STOCK_COUNT: 'high', STOCK_CHECK: 'none', STOCK_UPDATE: 'none', ADD_ITEM: 'medium',
   PRICE_CHANGE: 'high', CREDIT_PAYMENT: 'high', CREDIT_BALANCE: 'none', EXPENSE: 'medium', REPORT: 'none',
+  STOCK_REDUCE: 'high', STOCK_LIST: 'none', STOCK_VALUE: 'none', PRICE_ASK: 'none', SET_LOW: 'medium', SET_COST: 'high', RENAME_ITEM: 'high',
+  REMOVE_ITEM: 'high', ITEM_OPEN: 'none', CUSTOMER_ADD: 'low', CUSTOMER_OPEN: 'none', TOP_DEBTORS: 'none', SUPPLIER_DUE: 'none',
+  SUPPLIER_PAID: 'high', OPEN_SCREEN: 'none',
   TOP_ITEMS: 'none', REORDER: 'none', CONFIRM: 'none', DENY: 'none', UNDO: 'medium', HELP: 'none', UNKNOWN: 'none',
 };
 
@@ -105,7 +124,7 @@ const AFTER_NUMBER_UNITS = new Map<string, SpokenUnit>([['mili', 'ml'], ['mil', 
 const FILLER = new Set(
   [
     'ka', 'ki', 'ke', 'aur', 'and', 'or', 'bhi', 'dena', 'de', 'dijiye', 'dijie', 'do_', 'chahiye', 'chaiye',
-    'please', 'plz', 'bhaiya', 'bhai', 'bhaiyya', 'jara', 'zara', 'wala', 'wali', 'vala', 'vali', 'add', 'daalo',
+    'please', 'plz', 'bhaiya', 'bhai', 'bhaiyya', 'jara', 'zara', 'wala', 'wali', 'vala', 'vali', 'add', 'jodo', 'jod', 'daalo',
     'dalo', 'dal', 'likho', 'likh', 'bill', 'mein', 'me', 'main', 'mai', 'ek_', 'of', 'the', 'a', 'an', 'some',
     'give', 'me_', 'to', 'aap', 'ap', 'hai', 'he', 'tha', 'karo', 'lo', 'le', 'lena', 'liye', 'sath',
     'sirf', 'sirph', 'theek', 'thik', 'accha', 'acha', 'haan', 'bas', 'ok', 'okay', 'matlab', 'suno', 'dekho', 'chalo', 'mujhe', 'humko',
@@ -113,9 +132,10 @@ const FILLER = new Set(
 );
 
 const CONTAINER_WORDS = new Set(CONTAINERS.split(' ').map((w) => squash(w)));
+const DAL_KINDS = new Set(['toor', 'tur', 'tuvar', 'arhar', 'moong', 'mung', 'masoor', 'urad', 'chana', 'kali', 'peeli'].map((w) => squash(w)));
 const QUINTAL = new Set(['kvintal', 'kuntal', 'kvintl', 'quintal', 'kuintal'].map((w) => squash(w)));
 
-function unitOf(tok: string): SpokenUnit | undefined {
+export function unitOf(tok: string): SpokenUnit | undefined {
   return UNIT_SQUASHED.get(squash(tok));
 }
 
@@ -193,8 +213,11 @@ export function parseItemPhrases(text: string): ItemPhrase[] {
         }
         continue;
       }
-      // "daal" is lentils when no item was named yet ("500 gram daal"), otherwise "put" ("cheeni daal do")
-      const lentils = squash(t) === 'dal' && !(cur as typeof cur)?.words.length;
+      // "daal" is lentils when no item was named yet ("500 gram daal"), after a kind of dal ("chana daal"), or when it starts
+      // the next item ("chawal 10 kilo daal 2 kilo"); otherwise it is "put" ("cheeni daal do")
+      const d = cur as typeof cur;
+      const put = nextTok === 'do' && !unitOf(tokens[i + 2] ?? '');
+      const lentils = squash(t) === 'dal' && (!d?.words.length || (!put && ((d.qtyAfterWords && !!nextTok && isNumberWord(nextTok)) || DAL_KINDS.has(squash(tokens[i - 1] ?? '')))));
       if (FILLER.has(squash(t)) && t !== 'do' && !lentils) continue;
       if (t === 'do' && cur && (cur as NonNullable<typeof cur>).words.length) continue; // "maggi do" handled as number above
       const c2 = cur as typeof cur;
@@ -294,7 +317,7 @@ const RE = {
   setQty: /(?<!\badd )\bkaro$/,
 };
 
-function cleanName(s: string): string {
+export function cleanName(s: string): string {
   return s
     .replace(/\b(ka|ki|ke|ko|ne|mein|me|main|ji|jee|on|in|the|of|account|khaate|khate|khata|khaata|udhaar|udhar|likh|lo|do|karo|daalo|dalo)\b/g, ' ')
     .replace(/\b(rs|cash|upi)\b/g, ' ')
@@ -358,7 +381,7 @@ function parseOne(t: string): Command[] {
   }
 
   if (RE.addItem.test(t)) {
-    const rest = stripWords(t, RE.addItem);
+    const rest = stripWords(stripWords(t, RE.addItem), /\b(jodo|jod do|add|banao|bana do|karo|likho)\b/g);
     const priceM = /(\d+(?:\.\d+)?)\s*rs\b|\brs\s*(\d+(?:\.\d+)?)/.exec(rest);
     const pricePaise = priceM ? Math.round(Number(priceM[1] ?? priceM[2]) * 100) : amountIn(rest);
     const qtyM = /(\d+)\s*(pcs|kg|l|peti|box)\b/.exec(rest);
@@ -479,7 +502,9 @@ function parseOne(t: string): Command[] {
     return [{ intent: 'RESUME_BILL', ...(label ? { label } : {}) }];
   }
 
-  if (RE.total.test(t) && t.split(' ').length <= 5) return [{ intent: 'TOTAL' }];
+  // "jodo" alone asks for the total; "do kilo cheeni jodo" adds sugar
+  const addsGoods = /\bjodo?\b/.test(t) && parseItemPhrases(t).some((p) => p.qty.milli !== undefined);
+  if (RE.total.test(t) && !addsGoods && t.split(' ').length <= 5) return [{ intent: 'TOTAL' }];
 
   if (RE.discount.test(t) && amountIn(t) !== undefined) {
     const amt = amountIn(t)!;
@@ -562,6 +587,8 @@ export function parseCommand(raw: string): ParseResult {
   const commands: Command[] = [];
 
   if (/\b(payment|pay)\b.*\b(nahi|mat)\b/.test(t)) return { normalized, commands: [{ intent: 'DENY' }], confidence: 0.8 };
+  const manage = parseManage(t);
+  if (manage) return { normalized, commands: [manage], confidence: 0.9 };
   const paying = splitPayment(t);
   if (paying) {
     const first = paying.before ? parseCommand(paying.before) : null;

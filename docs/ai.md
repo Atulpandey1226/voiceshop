@@ -2,12 +2,13 @@
 
 | Feature | Where | Sent to the AI | Then |
 |---|---|---|---|
-| Unclear voice phrase | Billing | the phrase (long numbers masked) + up to 60 item names | check sheet listing every item before anything is added |
+| Spoken items | Billing | the phrase (long numbers masked) + up to 60 item names | same reading as the app's own rules: added straight away. Different or unclear: a check sheet first. AI down or over 5 s: the rules alone |
+| Spoken stock count | Stock tab, after "done" | the count as heard (long numbers masked) + up to 80 item names | AI reads it first; the app's own rules check it and take over if the AI fails or needs over 7 s; the shopkeeper checks the sheet |
 | Wholesaler bill photo | Stock → Wholesaler ke bill | the photo, shrunk, location removed | the photo is stored first; every line is reviewed; saving adds stock once |
 | Report question | Reports | only the question | AI picks a report; numbers come from our database |
 
 Customer records, sales, prices and stock levels are not sent. A name the shopkeeper says or types, or anything printed on a bill, is.
-AI is used only when the normal parser finds no match, and does nothing unless the owner switches it on (More → shop settings → AI madad).
+Spoken items on the Bill tab and stock counts go to the AI first; commands (total, cash, khata...) never do. Each list is one request, so a busy shop uses up the free 100 a day and then runs on the rules. AI does nothing unless the owner switches it on (More → shop settings → AI madad).
 
 ## Setup
 

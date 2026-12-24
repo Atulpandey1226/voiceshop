@@ -2,10 +2,12 @@
 // Voice text goes through the shared parser in packages/core (parseCommand → resolveQty), see docs/voice.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  computeBill, costPerBaseUnit, LIST_CANCEL, LIST_CHECKOUT, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, pickTranscript, resolveQty, schemas, unitLooksMissing,
-  type CatalogueEntry, type Command, type ItemPhrase, type QtyResult,
+  computeBill, LIST_CANCEL, LIST_CHECKOUT, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, pickTranscript, resolveQty, schemas, splitRunOn, squash, unitLooksMissing,
+  type CatalogueEntry, type Command, type ItemPhrase,
 } from '@voiceshop/core';
-import { api, ApiError, newId } from '../../api';
+import { api, ApiError } from '../../api';
+import { ConfirmCard } from '../../ConfirmCard';
+import { qtyProblem, shopCommand, toCatalogue, type Goal } from '../../shop-commands';
 import { Button, ErrorText, Icon, Modal, qtyText, rs } from '../../ui';
 import type { Me } from '../../App';
 import type { Customer, Item } from '../../types';
@@ -21,25 +23,14 @@ import { Receipt } from './Receipt';
 type Pending =
   | { kind: 'confirm'; text: string; risk: 'medium' | 'high'; run: () => Promise<void> | void; rest?: Command[] }
   | { kind: 'choose'; phrase: ItemPhrase; candidates: Array<{ id: string; name: string }>; rest: Command[] }
-  | { kind: 'unknown'; phrase: ItemPhrase; rest: Command[] }
+  | { kind: 'unknown'; phrase: ItemPhrase; rest: Command[]; pricePaise?: number }
   | { kind: 'qty'; phrase: ItemPhrase; item: Item; message: string; rest: Command[] }
   | { kind: 'review'; rows: ReviewRow[]; rest: Command[] };
 
-/** Why a quantity cannot be used, in the shop's language. */
-function qtyProblem(code: Extract<QtyResult, { ok: false }>['code'], item: Item): string {
-  const sold = { pcs: 'piece', kg: 'kilo', l: 'litre' }[item.unit];
-  if (code === 'UNIT_MISMATCH') return `yeh ${sold} mein bikta hai. Kitne ${sold}?`;
-  if (code === 'WHOLE_PIECES') return 'yeh poore piece mein bikta hai. Kitne piece?';
-  if (code === 'NEED_PACK_SIZE') return `ek packet / peti mein kitna aata hai, yeh set nahi hai. Kitne ${sold}?`;
-  if (code === 'NO_PRICE') return 'daam set nahi hai.';
-  if (code === 'AMOUNT_TOO_SMALL') return 'itne rupaye mein ek piece nahi aata.';
-  if (code === 'QTY_TOO_LARGE') return 'itna zyada nahi ho sakta.';
-  return `kitna ${sold}?`;
-}
-
+const AI_WAIT_MS = 5000; // a customer is waiting
 const isCheckout = (c: Command) => c.intent === 'COMPLETE_BILL' || c.intent.startsWith('PAY_');
 
-export default function Billing({ me }: { me: Me }) {
+export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
   const shop = me.current_shop!;
   const draftKey = `vs.draft.${shop.id}`;
   const heldKey = `vs.held.${shop.id}`;
@@ -101,7 +92,7 @@ export default function Billing({ me }: { me: Me }) {
     if (settings.speak_replies) speak(text, settings.language === 'en' ? 'en-IN' : 'hi-IN');
   };
 
-  const catalogue: CatalogueEntry[] = useMemo(() => items.map((i) => ({ id: i.id, name: i.name, aliases: i.aliases.map((a) => a.alias) })), [items]);
+  const catalogue: CatalogueEntry[] = useMemo(() => toCatalogue(items), [items]);
   const comp = useMemo(() => {
     try {
       return computeBill(draft.lines.map((l) => ({ qty_milli: l.qty_milli, unit_price_paise: l.price_paise })), draft.discount_paise, { roundOff: settings.round_off });
@@ -115,27 +106,6 @@ export default function Billing({ me }: { me: Me }) {
   const findItem = (q: string) => {
     const m = matchItem(q, catalogue);
     return m.best && !m.ambiguous ? items.find((i) => i.id === m.best!.id) ?? null : null;
-  };
-
-  /** Item and quantity for a spoken stock change; says what is wrong and returns null when it is not clear. */
-  const stockLine = (p: ItemPhrase): { it: Item; q: { qty_milli: number } } | null => {
-    const it = findItem(p.query);
-    if (!it) {
-      const m = matchItem(p.query, catalogue);
-      say(m.ambiguous ? `${p.query}: kaun sa? Poora naam boliye (${m.candidates.slice(0, 3).map((x) => x.name).join(', ')}).` : `${p.query} nahi mila. Stock nahi badla.`);
-      return null;
-    }
-    if (p.qty.milli === 0) return { it, q: { qty_milli: 0 } }; // "doodh khatam ho gaya"
-    if (unitLooksMissing(p.qty, it)) {
-      say(`${it.name}: kilo, gram ya litre bhi boliye. Stock nahi badla.`);
-      return null;
-    }
-    const q = resolveQty(p.qty, it);
-    if (!q.ok) {
-      say(`${it.name}: ${qtyProblem(q.code, it)}`);
-      return null;
-    }
-    return { it, q };
   };
 
   const addPhrase = (d: Draft, p: ItemPhrase, item: Item): Draft | string => {
@@ -333,162 +303,49 @@ export default function Billing({ me }: { me: Me }) {
         case 'DENY':
           cancelPending();
           return;
-        case 'STOCK_CHECK': {
-          // ask the server: another phone may have sold some since this screen loaded
-          const now: Item[] = (await api('GET', '/items')).items;
-          setItems(now);
-          const m = matchItem(c.item, catalogue);
-          const ids = m.best && !m.ambiguous ? [m.best.id] : m.candidates.filter((x) => x.score >= 0.75).slice(0, 4).map((x) => x.id);
-          const hits = ids.map((id) => now.find((i) => i.id === id)).filter((i) => !!i);
-          say(hits.length ? `${hits.map((i) => `${i.name}: ${qtyText(i.stock_milli, i.unit)}`).join(', ')} bacha hai.` : `${c.item} nahi mila.`);
-          break;
-        }
-        case 'STOCK_UPDATE':
-        case 'REORDER': {
-          const u = await api('GET', '/stock/update');
-          const names = [...u.out_of_stock, ...u.finishing_soon, ...u.below_low_level].slice(0, 5).map((x: { name: string }) => x.name);
-          say(`${u.out_of_stock.length} khatam, ${u.finishing_soon.length} khatam hone wale, ${u.below_low_level.length} kam.${names.length ? ` Mangwaiye: ${names.join(', ')}.` : ''}`);
-          break;
-        }
-        case 'CREDIT_BALANCE': {
-          const m = matchCustomer(c.customer, customers);
-          const cu = m.best && customers.find((x) => x.id === m.best!.id);
-          say(cu ? `${cu.name} ka ${rs(cu.balance_paise)} baaki hai.` : `${c.customer} nahi mila.`);
-          break;
-        }
-        case 'CREDIT_PAYMENT': {
-          const m = matchCustomer(c.customer, customers);
-          const cu = m.best && !m.ambiguous ? customers.find((x) => x.id === m.best!.id) : undefined;
-          if (!cu) { say(`${c.customer} nahi mila.`); break; }
-          setDraft(d);
-          setPending({
-            kind: 'confirm', risk: 'high',
-            text: `${cu.name} se ${rs(c.amountPaise)} mile? Purana ${rs(cu.balance_paise)}, naya ${rs(cu.balance_paise - c.amountPaise)}.`,
-            run: async () => {
-              const r = await api('POST', `/customers/${cu.id}/payments`, { client_id: newId(), amount_paise: c.amountPaise, mode: 'cash' });
-              say(`Jama ho gaya. ${cu.name} ka baaki ${rs(r.new_balance_paise)}.`);
-              await refreshData();
-            },
-          });
-          return;
-        }
-        case 'EXPENSE':
-          setDraft(d);
-          setPending({
-            kind: 'confirm', risk: 'medium', text: `Kharcha: ${c.category} ${rs(c.amountPaise)}`,
-            run: async () => {
-              await api('POST', '/expenses', { client_id: newId(), category: c.category, amount_paise: c.amountPaise, note: c.note.slice(0, 120) });
-              say('Kharcha likh liya.');
-            },
-          });
-          return;
-        case 'STOCK_IN': {
-          const lines: Array<{ item_id: string; qty_milli: number; unit_cost_paise?: number }> = [];
-          const desc: string[] = [];
-          for (const p of c.items) {
-            const x = stockLine(p);
-            if (!x) return;
-            const { it, q } = x;
-            let unit_cost_paise: number | undefined;
-            if (c.unitCost) {
-              const cost = costPerBaseUnit(c.unitCost.pricePaise, c.unitCost.unit ?? p.qty.unit, it);
-              if (cost.ok && cost.cost_paise !== undefined) unit_cost_paise = cost.cost_paise;
-            }
-            lines.push({ item_id: it.id, qty_milli: q.qty_milli, ...(unit_cost_paise !== undefined ? { unit_cost_paise } : {}) });
-            desc.push(`${it.name} +${qtyText(q.qty_milli, it.unit)}${unit_cost_paise ? ` @ ${rs(unit_cost_paise)}` : ''}`);
-          }
-          setDraft(d);
-          const inId = newId();
-          setPending({ kind: 'confirm', risk: 'medium', text: `Maal aaya: ${desc.join(', ')}`, run: async () => {
-            await api('POST', '/stock/in', { client_id: inId, lines });
-            say('Stock badh gaya.');
-            await refreshData();
-          } });
-          return;
-        }
-        case 'STOCK_COUNT':
-        case 'STOCK_ADJUST': {
-          // every item said is changed, in one confirmation: "do ande toot gaye aur ek bread kharab"
-          const changes: Array<{ id: string; it: Item; milli: number }> = [];
-          for (const p of c.items) {
-            const x = stockLine(p);
-            if (!x) return;
-            changes.push({ id: newId(), it: x.it, milli: x.q.qty_milli });
-          }
-          const count = c.intent === 'STOCK_COUNT';
-          setDraft(d);
-          setPending({
-            kind: 'confirm', risk: 'high',
-            text: count
-              ? `Stock badlein? ${changes.map((x) => `${x.it.name}: ${qtyText(x.it.stock_milli, x.it.unit)} se ${qtyText(x.milli, x.it.unit)}`).join(', ')}.`
-              : `${changes.map((x) => `${x.it.name} ${qtyText(x.milli, x.it.unit)}`).join(', ')} kam karein (${c.reason})?`,
-            run: async () => {
-              const saved: string[] = [];
-              try {
-                for (const x of changes) {
-                  await api('POST', '/stock/adjust', { client_id: x.id, item_id: x.it.id, ...(count ? { reason: 'count_adjust', counted_milli: x.milli } : { reason: c.reason, qty_milli: x.milli }) });
-                  saved.push(x.it.name);
-                }
-                say('Stock theek kar diya.');
-              } catch (e) {
-                if (saved.length) say(`Sirf ${saved.join(', ')} ka stock badla. Baaki phir se boliye.`);
-                throw e;
-              } finally {
-                if (saved.length) await refreshData();
-              }
-            },
-          });
-          return;
-        }
         case 'ADD_ITEM':
           setDraft(d);
-          setPending({ kind: 'unknown', phrase: { query: c.name, qty: {} }, rest });
+          setPending({ kind: 'unknown', phrase: { query: c.name, qty: {} }, rest, ...(c.pricePaise !== undefined ? { pricePaise: c.pricePaise } : {}) });
           return;
-        case 'PRICE_CHANGE': {
-          const it = findItem(c.item);
-          if (!it) { say(`${c.item} nahi mila.`); break; }
-          setDraft(d);
-          setPending({ kind: 'confirm', risk: 'high', text: `${it.name} ka daam ${rs(it.price_paise)} se ${rs(c.pricePaise)}?`, run: async () => {
-            await api('PATCH', `/items/${it.id}`, { price_paise: c.pricePaise, expected_version: it.version });
-            say('Daam badal diya.');
-            await refreshData();
-          } });
-          return;
-        }
-        case 'REPORT':
-        case 'TOP_ITEMS': {
-          if (!shop.permissions.includes('report.full')) {
-            const r = await api('GET', '/reports/summary?period=today');
-            say(`Aaj ${r.bills} bill.`);
-            break;
-          }
-          const period = c.period;
-          const r = await api('GET', `/reports/summary?period=${period}`);
-          if (c.intent === 'TOP_ITEMS') say(`Sabse zyada: ${r.top_by_value.slice(0, 3).map((x: any) => x.name).join(', ') || 'kuch nahi'}.`);
-          else if (c.metric === 'profit' && r.profit) say(`Andaazan munafa ${rs(r.profit.estimated_profit_paise)}.`);
-          else say(`${r.bills} bill, bikri ${rs(r.net_sales_paise)}.`);
-          break;
-        }
         case 'HELP':
-          say('Boliye: "do kilo atta ek maggi", "total", "bill complete karo", "Sharma ji ke khaate mein", "atta kitna bacha", "atta ki ginti 20 kilo", "10 kilo cheeni aayi", "aaj kitna bika".');
+          say('Boliye: "do kilo atta ek maggi", "total", "bill complete karo", "Sharma ji ke khaate mein", "atta kitna bacha", "atta ki ginti 20 kilo", "10 kilo cheeni aayi", "cheeni ka stock 5 kilo kam karo", "doodh ka rate kya hai", "kya khatam hai", "Gupta ko 5000 diye", "khata dikhao", "aaj kitna bika".');
           break;
         case 'UNKNOWN':
           say('Samjha nahi. Phir se boliye.');
           break;
+        default: {
+          // about the shop, not this bill
+          const r = await shopCommand(c, {
+            shop, items, customers: async () => customers,
+            fresh: async () => { const now: Item[] = (await api('GET', '/items')).items; setItems(now); return now; },
+          });
+          if (!r) break;
+          if ('say' in r) { say(r.say); break; }
+          setDraft(d);
+          if ('open' in r) return go(r.open);
+          const { text, risk, run: apply } = r.confirm;
+          setPending({ kind: 'confirm', risk, text, run: async () => { say(await apply()); await refreshData(); } });
+          return;
+        }
       }
     }
     setDraft(d);
   };
 
   /**
-   * Ask the AI about a list the rules could not fully place. True = a review sheet is showing.
+   * The AI reads every spoken list first. True = it took over (a review sheet is showing, or it only heard the payment).
+   * False = carry on with the rules: the AI agrees with them, is off, down, slow or out of quota.
    * Rules win where they are sure; the AI fills the gaps; the sheet never has fewer rows than the rules heard.
    */
-  const tryAi = async (text: string, phrases: ItemPhrase[], rest: Command[]): Promise<boolean> => {
+  const tryAi = async (text: string, phrases: ItemPhrase[], rest: Command[], unclear: boolean): Promise<boolean> => {
     if (!settings.ai_enabled) return false;
     setThinking((thinkingRef.current = true));
     try {
-      const r = await api<{ pay: 'none' | 'any' | PayMode; items: Array<{ said: string; item_id: string | null; qty: ItemPhrase['qty'] | null }> }>('POST', '/ai/voice', { text: text.slice(0, 1000) });
+      const answer = api<{ pay: 'none' | 'any' | PayMode; items: Array<{ said: string; item_id: string | null; qty: ItemPhrase['qty'] | null }> }>('POST', '/ai/voice', { text: text.slice(0, 1000) });
+      const r = await Promise.race([answer, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), AI_WAIT_MS))]);
+      // the model sometimes lists "QR se payment karunga" or "theek hai" as an item
+      r.items = r.items.filter((x) => x.item_id || !parseCommand(x.said).commands.every((c) => isCheckout(c) || c.intent === 'CONFIRM'));
+      if (!unclear && (!r.items.length || agrees(r.items, phrases))) return false;
       const pays = r.pay !== 'none';
       if (pays && !rest.some(isCheckout)) rest = [...rest, { intent: r.pay === 'any' ? 'COMPLETE_BILL' : `PAY_${r.pay.toUpperCase() as Uppercase<PayMode>}` }];
       // goods said with an amount must never be lost just because the AI heard only the payment
@@ -506,7 +363,8 @@ export default function Billing({ me }: { me: Me }) {
       const rows: ReviewRow[] = r.items.map((x) => {
         const item = items.find((i) => i.id === x.item_id);
         const sounds = item && matchItem(x.said, [{ id: item.id, name: item.name, aliases: item.aliases.map((a) => a.alias) }]).candidates.length > 0;
-        return { ...row(x.said, item, x.qty), guess: !!item && !sounds };
+        const which = phrases.some((p) => squash(p.query) === squash(x.said) && matchPhrase(p, catalogue).kind === 'choose'); // "tel", when there are three
+        return { ...row(x.said, item, x.qty), guess: !!item && (!sounds || which) };
       });
       for (const p of phrases) {
         const m = isUnclear(p, catalogue) ? null : matchPhrase(p, catalogue);
@@ -515,7 +373,10 @@ export default function Billing({ me }: { me: Me }) {
         const sure = row(p.query, item, p.qty);
         const same = rows.find((x) => x.item_id === item.id);
         if (!same) rows.push(sure);
-        else if (sure.qty && rows.filter((x) => x.item_id === item.id).length === 1) same.qty = sure.qty;
+        else if (sure.qty && rows.filter((x) => x.item_id === item.id).length === 1) {
+          if (same.qty && same.qty !== sure.qty) same.note = `AI: ${same.qty}, app: ${sure.qty} ${item.unit}. Check karein.`;
+          same.qty = sure.qty;
+        }
       }
       // when they also talked about paying, a phrase without an amount is that talk, not a lost item
       const expected = pays ? counted : phrases;
@@ -531,6 +392,19 @@ export default function Billing({ me }: { me: Me }) {
       setThinking((thinkingRef.current = false));
     }
   };
+
+  /** The AI heard the same goods and amounts as the rules (or could not place what the rules also ask about). */
+  const agrees = (ai: Array<{ item_id: string | null; qty: ItemPhrase['qty'] | null }>, phrases: ItemPhrase[]) =>
+    ai.length === phrases.length && ai.every((x, i) => {
+      const p = phrases[i]!;
+      const m = matchPhrase(p, catalogue);
+      if (m.kind !== 'ok') return !x.item_id;
+      const item = items.find((it) => it.id === m.id);
+      if (!item || x.item_id !== item.id) return false;
+      if (p.qty.amountPaise !== undefined || unitLooksMissing(p.qty, item)) return true; // "100 rs ka tel", "500 doodh": the rules work it out or ask
+      const [mine, its] = [resolveQty(p.qty, item), resolveQty(x.qty ?? {}, item)];
+      return mine.ok ? its.ok && mine.qty_milli === its.qty_milli : true;
+    });
 
   const acceptReview = async (rows: ReviewRow[], learn: Array<{ id: string; said: string }>) => {
     if (pending?.kind !== 'review') return;
@@ -559,7 +433,8 @@ export default function Billing({ me }: { me: Me }) {
     if (!texts.length) return;
     setErr(null);
     setLog((l) => [...l.slice(-60), { who: 'you', text: texts.join(' · ') }]);
-    const cmds = [...texts.flatMap((t) => parseCommand(t).commands), ...then];
+    const cmds = [...texts.flatMap((t) => parseCommand(t).commands), ...then]
+      .map((c) => (c.intent === 'ADD_TO_BILL' ? { ...c, items: c.items.flatMap((p) => splitRunOn(p, catalogue)) } : c));
     const real = cmds.filter((c) => c.intent !== 'UNKNOWN');
     let toRun = real.length ? real : cmds.slice(0, 1);
     if (!shopInfo) {
@@ -585,7 +460,7 @@ export default function Billing({ me }: { me: Me }) {
     if (p && !answer) cancelPending(true);
     const adds = toRun[0]?.intent === 'ADD_TO_BILL' ? toRun[0].items : [];
     const unclear = toRun[0]?.intent === 'UNKNOWN' || adds.some((x) => isUnclear(x, catalogue));
-    if (unclear && !answer && (await tryAi(texts.join(', '), adds, toRun[0]?.intent === 'ADD_TO_BILL' ? toRun.slice(1) : []))) return;
+    if ((unclear || adds.length > 0) && !answer && (await tryAi(texts.join(', '), adds, toRun[0]?.intent === 'ADD_TO_BILL' ? toRun.slice(1) : [], unclear))) return;
     try {
       await run(toRun, draftRef.current);
     } catch (e) {
@@ -786,16 +661,7 @@ export default function Billing({ me }: { me: Me }) {
 
       <Chat messages={log} live={interim} thinking={thinking} />
 
-      {pending?.kind === 'confirm' && (
-        <Modal title={pending.risk === 'high' ? 'Pakka?' : 'Theek hai?'} onClose={() => cancelPending()}>
-          <p className="big-text">{pending.text}</p>
-          {pending.risk === 'medium' && <p className="muted small">2 second mein apne aap ho jayega. “Ruko” bolein roakne ke liye.</p>}
-          <div className="row">
-            <Button big onClick={() => void confirmPending()}>Haan</Button>
-            <Button big kind="ghost" onClick={() => cancelPending()}>Nahi</Button>
-          </div>
-        </Modal>
-      )}
+      {pending?.kind === 'confirm' && <ConfirmCard text={pending.text} risk={pending.risk} onYes={() => void confirmPending()} onNo={() => cancelPending()} />}
       {pending?.kind === 'choose' && (
         <Modal title={`“${pending.phrase.query}”: kaun sa?`} onClose={() => cancelPending()}>
           <div className="cards">
@@ -816,6 +682,7 @@ export default function Billing({ me }: { me: Me }) {
         <QuickAdd
           key={pending.phrase.query}
           phrase={pending.phrase}
+          pricePaise={pending.pricePaise}
           onClose={() => cancelPending()}
           onCreated={async (it) => {
             const { phrase, rest } = pending;

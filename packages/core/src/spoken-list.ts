@@ -19,6 +19,26 @@ export function isUnclear(p: ItemPhrase, cat: CatalogueEntry[]): boolean {
 }
 
 /**
+ * "atta maggi surf doodh" said in one breath without amounts: one phrase per item, if every word belongs to an item
+ * the shop has. Otherwise the phrase is returned as it was.
+ */
+export function splitRunOn(p: ItemPhrase, cat: CatalogueEntry[]): ItemPhrase[] {
+  const w = p.query.split(' ');
+  if (w.length < 2 || p.qty.milli !== undefined || p.qty.amountPaise !== undefined || p.qty.unit) return [p];
+  const known = (from: number, n: number) => (matchItem(w.slice(from, from + n).join(' '), cat).candidates[0]?.score ?? 0) >= 0.9;
+  if (known(0, w.length)) return [p];
+  const out: ItemPhrase[] = [];
+  for (let i = 0; i < w.length; ) {
+    let n = Math.min(4, w.length - i);
+    while (n > 0 && !known(i, n)) n--;
+    if (!n) return [p];
+    out.push({ query: w.slice(i, i + n).join(' '), qty: {} });
+    i += n;
+  }
+  return out;
+}
+
+/**
  * Join phrases heard with pauses between them. "500 ml" + "doodh" is one item (joined with a space);
  * "atta" + "maggi" are two (joined with a comma) unless together they name one item ("sarson" + "tel").
  */

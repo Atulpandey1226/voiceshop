@@ -410,7 +410,7 @@ test.describe('AI help (scripted model)', () => {
     await seed.ownerWithShop({ settings: { ai_enabled: true } });
     const { maggi } = await kirana(seed);
     await openApp(page, seed);
-    await control('/ai', { when: 'nudles', answer: { pay: 'none', items: [
+    await control('/ai', { when: 'noodles', answer: { pay: 'none', items: [
       // number = position in the ITEMS list the server sends (sorted by name: 1 Atta, 2 Chawal, … 5 Maggi)
       { said: 'aata', number: 1, qty: 2, unit: 'kg' },
       { said: 'nudles', number: null, qty: 3, unit: null }, // the model does not know this word

@@ -150,6 +150,32 @@ export default async function supplierBillRoutes(app: FastifyInstance, svc: Serv
     });
   });
 
+  /** Money given to a wholesaler: pays off their oldest saved bills first. */
+  app.post('/supplier-bills/pay', async (req) => {
+    const body = parse(schemas.SupplierPay, req.body);
+    return inShop(svc, req, async (ctx) => {
+      await need(ctx);
+      return idempotent(ctx, body.client_id, 'supplier_bill.pay', body, async () => {
+        const bills = (await ctx.db.query(
+          `select id, total_paise, paid_paise from supplier_bills
+            where status = 'saved' and paid_paise < total_paise and lower(supplier_name) = lower($1) order by bill_date, id for update`,
+          [body.supplier_name],
+        )).rows;
+        const due = bills.reduce((s, b) => s + b.total_paise - b.paid_paise, 0);
+        if (body.amount_paise > due) throw E.bad('PAID_TOO_MUCH', 'That is more than what is owed.', { due_paise: due });
+        let left = body.amount_paise;
+        for (const b of bills) {
+          if (!left) break;
+          const paid = b.paid_paise + Math.min(left, b.total_paise - b.paid_paise);
+          left -= paid - b.paid_paise;
+          await ctx.db.query('update supplier_bills set paid_paise = $2 where id = $1', [b.id, paid]);
+          await ctx.audit('supplier_bill.paid', 'supplier_bill', b.id, { paid_paise: b.paid_paise }, { paid_paise: paid });
+        }
+        return { ok: true, due_paise: due - body.amount_paise };
+      });
+    });
+  });
+
   app.delete('/supplier-bills/:id', async (req) => {
     const { id } = parse(IdParam, req.params);
     return inShop(svc, req, async (ctx) => {

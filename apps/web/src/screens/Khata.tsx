@@ -3,15 +3,16 @@ import { api, newId } from '../api';
 import type { Me } from '../App';
 import { Button, ErrorText, Field, Modal, rs, toPaise, useAction, useAsync, WhatsAppButton } from '../ui';
 import type { Customer } from '../types';
+import type { Goal } from '../shop-commands';
 
 type FullCustomer = Customer & { area: string | null; phone?: string | null; anonymised: boolean };
 
-export default function Khata({ me }: { me: Me }) {
+export default function Khata({ me, goal }: { me: Me; goal: Goal | null }) {
   const perms = me.current_shop!.permissions;
   const [q, setQ] = useState('');
   const list = useAsync(() => api<{ customers: Customer[] }>('GET', `/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q]);
-  const [open, setOpen] = useState<Customer | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<Customer | null>(goal?.customer ?? null);
+  const [adding, setAdding] = useState(!!goal?.newCustomer);
   const total = list.data?.customers.reduce((s, c) => s + Math.max(0, c.balance_paise), 0) ?? 0;
   return (
     <div className="screen">
@@ -27,18 +28,18 @@ export default function Khata({ me }: { me: Me }) {
           <div className={c.balance_paise > 0 ? 'low' : 'muted'}>{rs(c.balance_paise)}</div>
         </button>
       ))}
-      {adding && <CustomerForm me={me} onClose={() => setAdding(false)} onSaved={() => (setAdding(false), list.reload())} />}
+      {adding && <CustomerForm me={me} start={goal?.newCustomer} onClose={() => setAdding(false)} onSaved={() => (setAdding(false), list.reload())} />}
       {open && <Ledger me={me} c={open} onClose={() => (setOpen(null), list.reload())} />}
     </div>
   );
 }
 
 /** Add or edit a customer. When adding, owners/managers can type the old udhaar from the paper khata. */
-function CustomerForm({ me, edit, onClose, onSaved }: { me: Me; edit?: FullCustomer; onClose: () => void; onSaved: () => void }) {
+function CustomerForm({ me, edit, start, onClose, onSaved }: { me: Me; edit?: FullCustomer; /** heard by voice */ start?: Goal['newCustomer']; onClose: () => void; onSaved: () => void }) {
   const perms = me.current_shop!.permissions;
-  const [name, setName] = useState(edit?.name ?? '');
+  const [name, setName] = useState(edit?.name ?? start?.name ?? '');
   const [nickname, setNickname] = useState(edit?.nickname ?? '');
-  const [phone, setPhone] = useState(edit?.phone?.replace(/^\+91/, '') ?? '');
+  const [phone, setPhone] = useState(edit?.phone?.replace(/^\+91/, '') ?? start?.phone ?? '');
   const [area, setArea] = useState(edit?.area ?? '');
   const [limit, setLimit] = useState(edit?.credit_limit_paise != null ? String(edit.credit_limit_paise / 100) : '');
   const [opening, setOpening] = useState('');

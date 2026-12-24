@@ -4,6 +4,7 @@ export * from './fy';
 export * from './normalize';
 export * from './numbers';
 export * from './parser';
+export * from './manage';
 export * from './match';
 export * from './spoken-list';
 export * from './resolve';

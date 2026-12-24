@@ -1,8 +1,10 @@
 // Stock tab: what needs attention, the full stock list, and one sheet per item (goods in, count, damage, history).
 import { useState } from 'react';
+import type { Goal } from '../shop-commands';
 import { api } from '../api';
 import type { Me } from '../App';
 import type { Item } from '../types';
+import StockVoice from './StockVoice';
 import SupplierBills from './SupplierBills';
 import { Button, ErrorText, Field, Modal, rs, stockText, toPaise, useAction, useAsync } from '../ui';
 
@@ -16,20 +18,20 @@ const GROUPS: Array<[string, string]> = [
 ];
 const SHORT_LIST = 8;
 
-export default function Stock({ me }: { me: Me }) {
+export default function Stock({ me, goal, go }: { me: Me; goal: Goal | null; go: (g: Goal) => void }) {
   const shop = me.current_shop!;
   const data = useAsync(() => api('GET', '/stock/update'), []);
   const all = useAsync(() => api<{ items: Item[] }>('GET', '/items'), []);
   const [view, setView] = useState<'alerts' | 'all'>('alerts');
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<Item | null>(null);
+  const [open, setOpen] = useState<Item | null>(goal?.item ?? null);
   const [full, setFull] = useState<Record<string, boolean>>({});
-  const [bills, setBills] = useState(false);
+  const [bills, setBills] = useState(goal?.screen === 'wholesalers');
   const reload = () => { data.reload(); all.reload(); };
   const canIn = shop.permissions.includes('stock.in');
   const canAdjust = shop.permissions.includes('stock.adjust') || shop.pin_permissions.includes('stock.adjust');
   const canCost = shop.permissions.includes('cost.view');
-  if (bills)
+  if (bills && canIn && canCost)
     return (
       <div className="screen">
         <Button kind="ghost" onClick={() => { setBills(false); reload(); }}>‹ Stock</Button>
@@ -41,9 +43,16 @@ export default function Stock({ me }: { me: Me }) {
   const found = items.filter((i) => words.every((w) => [i.name, ...i.aliases.map((a) => a.alias)].some((n) => n.toLowerCase().includes(w))));
   const value = items.reduce((s, i) => s + (i.stock_milli > 0 ? Math.round((i.stock_milli * (i.cost_paise ?? 0)) / 1000) : 0), 0);
   const noCost = items.filter((i) => i.stock_milli > 0 && !i.cost_paise).length;
+  /** Asked for by voice on this screen: stay here (and keep the mic on) when it is about stock. */
+  const goHere = (g: Goal) => {
+    if (g.screen === 'wholesalers' && canIn && canCost) setBills(true);
+    else if (g.screen === 'stock') setOpen(g.item ?? null);
+    else go(g);
+  };
   const openRow = (id: string) => setOpen(items.find((i) => i.id === id) ?? null);
   return (
     <div className="screen">
+      {all.data && <StockVoice me={me} items={items} setItems={all.set} reload={reload} go={goHere} />}
       {canIn && canCost && <Button kind="ghost" onClick={() => setBills(true)}>Wholesaler ke bill / maal jodo</Button>}
       <div className="seg">
         <button className={view === 'alerts' ? 'on' : ''} aria-pressed={view === 'alerts'} onClick={() => setView('alerts')}>Dhyan dein</button>

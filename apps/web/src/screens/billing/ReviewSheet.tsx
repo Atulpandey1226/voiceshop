@@ -1,18 +1,20 @@
-// Check sheet for a list the AI helped to read, and the "how much?" card for one item.
+// Check sheet for a spoken list (AI-read bill items, or a stock count), and the "how much?" card for one item.
 import { useState } from 'react';
 import { normalise, parseItemPhrases, resolveQty, unitLooksMissing, type ItemPhrase } from '@voiceshop/core';
-import { Button, ErrorText, Field, Modal } from '../../ui';
+import { Button, ErrorText, Field, Modal, stockText } from '../../ui';
 import type { Item } from '../../types';
 
 /** qty is in the item's own unit (pcs / kg / l) */
-export interface ReviewRow { said: string; item_id: string; qty: string; /** what was said, used when an item is chosen by hand */ spoken?: ItemPhrase['qty']; /** the AI chose an item that does not sound like what was said */ guess?: boolean }
+export interface ReviewRow { said: string; item_id: string; qty: string; /** what was said, used when an item is chosen by hand */ spoken?: ItemPhrase['qty']; /** the AI chose an item that does not sound like what was said */ guess?: boolean; note?: string | undefined; /** items it may be, listed first */ options?: string[] }
 
 export function reviewPhrase(r: ReviewRow, item: Item): ItemPhrase {
   return { query: item.name, qty: { milli: Math.round(Number(r.qty) * 1000), unit: item.unit } };
 }
 
-export function ReviewSheet({ rows: start, items, onClose, onAccept }: {
+export function ReviewSheet({ rows: start, items, count, busy, error, onClose, onAccept }: {
   rows: ReviewRow[]; items: Item[]; onClose: () => void;
+  /** a stock count: 0 is a real amount, and the stock the app knows is shown next to it */
+  count?: boolean; busy?: boolean; error?: unknown;
   onAccept: (rows: ReviewRow[], learn: Array<{ id: string; said: string }>) => void;
 }) {
   const [rows, setRows] = useState(start.map((r, i) => ({ ...r, key: i, first: r.item_id })));
@@ -22,13 +24,15 @@ export function ReviewSheet({ rows: start, items, onClose, onAccept }: {
     const r = rows.find((x) => x.key === key)!;
     const it = items.find((x) => x.id === id);
     const q = it && r.spoken && !unitLooksMissing(r.spoken, it) ? resolveQty(r.spoken, it) : undefined;
-    set(key, { item_id: id, guess: false, qty: q?.ok ? String(q.qty_milli / 1000) : '' });
+    set(key, { item_id: id, guess: false, note: undefined, qty: count && r.spoken?.milli === 0 ? '0' : q?.ok ? String(q.qty_milli / 1000) : '' });
   };
   const save = () => {
     setErr(null);
     for (const r of rows) {
       const item = items.find((i) => i.id === r.item_id);
       if (!item) return setErr(new Error(`"${r.said}" ka item chuniye, ya ✕ dabaiye.`));
+      if (count && rows.some((x) => x !== r && x.item_id === item.id)) return setErr(new Error(`${item.name} do baar hai. Ek hatao.`));
+      if (count && r.qty.trim() && Number(r.qty) === 0) continue;
       const q = r.qty.trim() && Number.isFinite(Number(r.qty)) ? resolveQty(reviewPhrase(r, item).qty, item) : { ok: false as const };
       if (!q.ok) return setErr(new Error(`${item.name}: kitna ${item.unit}? Sahi daalein.`));
     }
@@ -40,27 +44,34 @@ export function ReviewSheet({ rows: start, items, onClose, onAccept }: {
     onAccept(rows, learn);
   };
   return (
-    <Modal title={`Yeh ${rows.length} item sahi hain?`} onClose={onClose}>
+    <Modal title={count ? `Ginti: ${rows.length} item` : `Yeh ${rows.length} item sahi hain?`} onClose={onClose}>
       {rows.map((r) => {
         const item = items.find((i) => i.id === r.item_id);
         return (
           <div key={r.key} className={`review-row ${item && r.qty && !r.guess ? '' : 'needs'}`}>
             <div className="small muted">Suna: “{r.said}” {r.guess && <span className="tag warn">AI ka andaaza, check karein</span>}</div>
+            {r.note && <div className="small low">{r.note}</div>}
             <div className="review-fields">
               <select value={r.item_id} aria-label={`${r.said}: item`} onChange={(e) => choose(r.key, e.target.value)}>
                 <option value="">Item chuniye</option>
-                {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                {r.options?.length ? (
+                  <>
+                    <optgroup label="Shayad yeh">{r.options.map((id) => <option key={id} value={id}>{items.find((x) => x.id === id)?.name}</option>)}</optgroup>
+                    <optgroup label="Sab item">{items.filter((x) => !r.options!.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>
+                  </>
+                ) : items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select>
               <input inputMode="decimal" value={r.qty} aria-label={`${r.said}: kitna`} placeholder="Kitna" onChange={(e) => set(r.key, { qty: e.target.value })} />
               <span className="small">{item?.unit ?? ''}</span>
               <button type="button" className="btn ghost" aria-label={`${r.said} hatao`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>✕</button>
             </div>
+            {count && item && <div className="small muted">App mein abhi: {stockText(item.stock_milli, item.unit)}</div>}
           </div>
         );
       })}
-      <ErrorText error={err} />
+      <ErrorText error={err ?? error} />
       <div className="row">
-        <Button big disabled={!rows.length} onClick={save}>Bill mein jodo</Button>
+        <Button big disabled={!rows.length || !!busy} onClick={save}>{count ? 'Stock save karo' : 'Bill mein jodo'}</Button>
         <Button big kind="ghost" onClick={onClose}>Cancel</Button>
       </div>
     </Modal>
