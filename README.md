@@ -49,6 +49,7 @@ packages/core/     Shared logic, no I/O: voice parser, money and bill maths, uni
   src/parser.ts      sentence → commands        src/bill.ts         totals, discounts, returns
   src/normalize.ts   Hindi/English spellings    src/permissions.ts  owner / manager / staff rules
   src/spoken-list.ts pauses, transcripts        src/starter.ts      ready-made item lists
+  src/manage.ts      stock, khata, wholesaler and "open screen" sentences
   test/voice-corpus/ sample shop sentences the parser is measured against
 
 apps/server/       API (Fastify + PostgreSQL)
@@ -60,6 +61,7 @@ apps/server/       API (Fastify + PostgreSQL)
 apps/web/          React web app
   src/screens/       Billing (own folder), Items, Khata, Stock, Reports, More
   src/voice.ts       microphone and speech        src/api.ts   API calls and login tokens
+  src/shop-commands.ts  what the spoken shop commands do (shared by both mics)
   e2e/               browser tests (Playwright) + e2e/server.ts, the test server they run against
 
 docs/              architecture.md · voice.md · security.md · ai.md · sms.md
@@ -72,14 +74,14 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 - **Login:** phone OTP, PIN, owner box at login (skips the new-device wait), device approval for staff, owner PIN for risky actions.
 - **Billing:** by voice or typing. Several items in one sentence, amount-based ("100 rs ka tel"), sawa/saadhe/paune/dedh/dhai, half/quarter, ml/g, peti/bora/dozen packs. List mode (say everything, then "done"). Hold up to 5 bills, undo. The draft survives a reload.
 - **Ready list:** kirana (225 items), medical, hardware, stationery, imported in one tap; oil and milk by kg or litre.
-- **AI help (optional, off by default):** unclear spoken lists, report questions, reading wholesaler bills. It only proposes; a person confirms.
+- **AI help (optional, off by default):** reads spoken bills and stock counts first, and the app's own rules check it. When both agree, bill items are added straight away; when they differ, a check sheet opens first. If the AI is off, slow or out of quota, the rules work alone. It also answers report questions and reads wholesaler bills. Details and limits: [docs/ai.md](docs/ai.md).
 - **Payment:** cash with change, UPI QR for the exact amount, card, udhaar with a credit limit. Returns, voids (reason + owner PIN).
 - **Khata:** customers, opening udhaar from the paper khata, payments received, edit customer, erase on request.
 - **Stock:** full list with search and value, stock in (by unit or peti) with average cost, count by screen or voice, history per item, damage/expiry/count adjustments, low-stock alerts, pack sizes.
 - **Voice for the whole shop:** a mic on the Stock tab too: count a shelf aloud and save it once, goods in, reduce stock, low-stock limit, purchase price, rename or remove items, stock questions, open a khata, pay a wholesaler, open any screen. [All commands](docs/voice.md#spoken-words-the-shopkeeper-should-know).
 - **Wholesaler bills:** photo stored, AI reads it, checked lines add stock and cost once, amount owed per wholesaler.
 - **WhatsApp (click-to-send):** bill receipt, udhaar reminder with UPI ID, payment received, owner's daily summary.
-- **Reports:** sales, estimated profit, payment split, top items, udhaar, staff voids/returns, expenses. Audit log, CSV export.
+- **Reports:** sales, one estimated profit total (only items with a purchase price count), payment split, top items, sales by day and hour, udhaar, staff voids/returns, expenses. Audit log, CSV export. Profit per item is not shown yet (see [Still to do](#still-to-do)).
 - **Staff:** managers and staff with fixed permissions the owner can adjust.
 
 ## Tests
@@ -105,8 +107,9 @@ CI runs all three suites on every push.
 
 | | |
 |---|---|
-| Next | Connect the SMS webhook to a DLT gateway ([docs/sms.md](docs/sms.md); needed before any real shop can log in) |
-| Then | Hosting (AWS Mumbai) · pilot with 10–20 shops · grow the voice corpus with real shop sentences |
+| Next | Profit analysis: purchase price (CP), selling price (SP) and profit for each item, and a quick way to fill in missing purchase prices. How SP should follow from CP (for example CP + a margin) is still to be decided |
+| Then | Connect the SMS webhook to a DLT gateway ([docs/sms.md](docs/sms.md); needed before any real shop can log in) |
+| Then | Hosting (AWS Mumbai; needs a server and PostgreSQL, so static hosting such as Amplify is not enough) · pilot with 10–20 shops · grow the voice corpus with real shop sentences |
 | Later (phase 2+) | Android app with offline sync · GST invoices · printer · automatic WhatsApp (Business API) |
 
 Known limits: the web app needs the internet (no offline mode until Android); the voice corpus was written by us, not recorded in shops; Ready list prices and kg/litre factors are rough starting values.

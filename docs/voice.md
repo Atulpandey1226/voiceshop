@@ -16,6 +16,9 @@ parseCommand(): intent + item phrases                   packages/core/src/parser
    ▼
 matchItem(): phrase → catalogue item (aliases, fuzzy)   packages/core/src/match.ts
    ▼
+AI, if switched on: reads the same list; the rules above check it    apps/server/src/routes/ai.ts
+   same reading → added · different → check sheet · no answer → rules alone
+   ▼
 resolveQty(): spoken unit → item's unit, in thousandths packages/core/src/resolve.ts
    Doodh 500 (= 0.5 L), Maggi 2000 (= 2 pcs)
 ```
