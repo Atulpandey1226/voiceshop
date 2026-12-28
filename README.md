@@ -50,6 +50,7 @@ packages/core/     Shared logic, no I/O: voice parser, money and bill maths, uni
   src/normalize.ts   Hindi/English spellings    src/permissions.ts  owner / manager / staff rules
   src/spoken-list.ts pauses, transcripts        src/starter.ts      ready-made item lists
   src/manage.ts      stock, khata, wholesaler and "open screen" sentences
+  src/profit.ts      CP / SP / profit, and the price a margin suggests
   test/voice-corpus/ sample shop sentences the parser is measured against
 
 apps/server/       API (Fastify + PostgreSQL)
@@ -59,7 +60,7 @@ apps/server/       API (Fastify + PostgreSQL)
   migrations/        database schema, in order (add a new file; never edit an applied one)
 
 apps/web/          React web app
-  src/screens/       Billing (own folder), Items, Khata, Stock, Reports, More
+  src/screens/       Billing (own folder), Items, Khata, Stock, Reports, Profit, More
   src/voice.ts       microphone and speech        src/api.ts   API calls and login tokens
   src/shop-commands.ts  what the spoken shop commands do (shared by both mics)
   e2e/               browser tests (Playwright) + e2e/server.ts, the test server they run against
@@ -81,25 +82,35 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 - **Voice for the whole shop:** a mic on the Stock tab too: count a shelf aloud and save it once, goods in, reduce stock, low-stock limit, purchase price, rename or remove items, stock questions, open a khata, pay a wholesaler, open any screen. [All commands](docs/voice.md#spoken-words-the-shopkeeper-should-know).
 - **Wholesaler bills:** photo stored, AI reads it, checked lines add stock and cost once, amount owed per wholesaler.
 - **WhatsApp (click-to-send):** bill receipt, udhaar reminder with UPI ID, payment received, owner's daily summary.
-- **Reports:** sales, one estimated profit total (only items with a purchase price count), payment split, top items, sales by day and hour, udhaar, staff voids/returns, expenses. Audit log, CSV export. Profit per item is not shown yet (see [Still to do](#still-to-do)).
+- **Reports:** sales, payment split, top items, sales by day and hour, udhaar, staff voids/returns, expenses. Audit log, CSV export.
+- **Profit:** purchase price (CP), selling price (SP) and profit for every item sold, with the margin each came to.
+  Cost is taken from the bill, as it stood when the item was sold, so re-pricing today never rewrites last month's profit.
+  Items sold before anyone filled in a purchase price are kept out of the total and listed instead, with a one-screen way to
+  fill them in (busiest first). The shop's margin (CP + 10% by default) gives each item a **suggested** price, offered only
+  where the shelf price earns less than that — a price never changes until the shopkeeper taps it. Items selling at or below
+  cost are flagged.
 - **Staff:** managers and staff with fixed permissions the owner can adjust.
 
 ## Tests
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | 439 | Voice parser (incl. a corpus of shop sentences, Devanagari), money and bill maths (property-based), units, permissions |
-| `apps/server` | 157 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
-| `apps/web/e2e` | 97 | The real web app in Chromium at phone size, against the real API and a throwaway database |
+| `packages/core` | 475 | Voice parser (incl. a corpus of shop sentences, Devanagari), money, bill and profit maths (property-based), units, permissions |
+| `apps/server` | 170 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
+| `apps/web/e2e` | 109 | The real web app in Chromium at phone size, against the real API and a throwaway database |
 
 The browser tests drive the app like a shopkeeper: OTP login and PIN, billing by typing and by voice (a fake microphone, Hinglish
 and Devanagari, list mode, "haan" by voice), cash / UPI / card / udhaar with credit limit and owner PIN, hold and resume, undo,
 khata payments and opening udhaar, items and pack sizes, Ready list import, stock counts and damage, wholesaler bills read by AI,
-returns and voids, staff permissions, reports, app lock, CSV export, and that a double tap never saves anything twice.
+returns and voids, staff permissions, reports, profit per item with the price its margin suggests, filling in missing purchase
+prices, app lock, CSV export, and that a double tap never saves anything twice.
 AI answers are scripted, so no key is needed. Security checks: HTML in names never runs, login tokens are not readable by page
 scripts, and the Content-Security-Policy blocks outside scripts.
 
 First time only: `npx playwright install --with-deps chromium` (Linux needs the `--with-deps` system libraries, which need sudo).
+If Chromium then fails to start with `libnspr4.so: cannot open shared object file`, the libraries Playwright downloaded are not on
+the loader path; prefix the run with
+`LD_LIBRARY_PATH="$HOME/.cache/ms-playwright/libs/root/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"`.
 On failure, `apps/web/test-results/` has a screenshot and a trace per test (`npx playwright show-trace <trace.zip>`).
 CI runs all three suites on every push.
 
@@ -107,9 +118,10 @@ CI runs all three suites on every push.
 
 | | |
 |---|---|
-| Next | Profit analysis: purchase price (CP), selling price (SP) and profit for each item, and a quick way to fill in missing purchase prices. How SP should follow from CP (for example CP + a margin) is still to be decided |
-| Then | Connect the SMS webhook to a DLT gateway ([docs/sms.md](docs/sms.md); needed before any real shop can log in) |
+| Next | Connect the SMS webhook to a DLT gateway ([docs/sms.md](docs/sms.md); needed before any real shop can log in) |
 | Then | Hosting (AWS Mumbai; needs a server and PostgreSQL, so static hosting such as Amplify is not enough) · pilot with 10–20 shops · grow the voice corpus with real shop sentences |
 | Later (phase 2+) | Android app with offline sync · GST invoices · printer · automatic WhatsApp (Business API) |
+
+The web edition's features are complete: everything left needs an account, a server or a real shop, not more code.
 
 Known limits: the web app needs the internet (no offline mode until Android); the voice corpus was written by us, not recorded in shops; Ready list prices and kg/litre factors are rough starting values.

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { schemas } from '@voiceshop/core';
+import { clampMargin, impliedCost, profitOf, schemas, sellingAtLoss, suggestedPrice } from '@voiceshop/core';
 import { authenticate, inShop, parse, type Services } from '../context';
 import { uuidv7 } from '../lib/crypto';
 import { AppError, E } from '../lib/errors';
@@ -68,6 +68,92 @@ const EXPORTS: Record<string, string> = {
 export default async function reportRoutes(app: FastifyInstance, svc: Services) {
   app.addHook('preHandler', async (req) => {
     await authenticate(svc, req);
+  });
+
+  /**
+   * Profit per item for a period: what it sold for, what those goods cost, and the margin it came to.
+   * Cost comes from `bill_lines.unit_cost_paise`, the purchase price as it stood when the item was sold,
+   * so an item re-priced later does not rewrite old profit. Lines sold before anyone filled in a purchase
+   * price have no cost: they are left out of the totals and listed instead, with the price they imply.
+   */
+  app.get('/reports/profit', async (req) => {
+    const q = parse(schemas.ReportQuery, req.query);
+    return inShop(svc, req, async (ctx) => {
+      if (!ctx.can('report.full')) throw E.forbidden();
+      if (!ctx.can('cost.view')) throw E.forbidden('You cannot see purchase prices.');
+      const { from, to } = periodRange(q, svc.now());
+      const marginBp = clampMargin(ctx.settings.profit_margin_bp as number);
+      const r = await ctx.db.query(
+        `select l.item_id, max(l.item_name) as name, max(l.unit::text) as unit,
+                sum(l.qty_milli) as qty_milli,
+                sum(l.net_paise) as sales_paise,
+                coalesce(sum(l.net_paise) filter (where l.unit_cost_paise is not null), 0) as known_sales_paise,
+                coalesce(sum(round(l.qty_milli * l.unit_cost_paise / 1000.0)) filter (where l.unit_cost_paise is not null), 0) as known_cost_paise,
+                count(*) filter (where l.unit_cost_paise is null)::int as lines_no_cost,
+                count(*)::int as lines,
+                max(i.price_paise) as price_paise, max(i.avg_cost_paise) as item_cost_paise,
+                bool_or(i.deleted_at is not null) as archived
+           from bill_lines l join bills b on b.id = l.bill_id left join items i on i.id = l.item_id
+          where b.completed_at >= $1 and b.completed_at < $2 and b.status = 'completed'
+          group by l.item_id`,
+        [from, to],
+      );
+      const items = r.rows.map((x) => {
+        const knownSales = Number(x.known_sales_paise);
+        const cost = Number(x.known_cost_paise);
+        const { profit_paise, margin_bp } = profitOf(knownSales, cost);
+        const price = x.price_paise === null ? null : Number(x.price_paise);
+        const itemCost = x.item_cost_paise === null ? null : Number(x.item_cost_paise);
+        return {
+          item_id: x.item_id,
+          name: x.name,
+          unit: x.unit,
+          qty_milli: Number(x.qty_milli),
+          sales_paise: Number(x.sales_paise),
+          /** the part of `sales_paise` whose cost is known; profit is worked out from this only */
+          sales_with_cost_paise: knownSales,
+          cost_paise: cost,
+          profit_paise,
+          margin_bp,
+          cost_known: x.lines_no_cost === 0,
+          /** some of this item sold before its purchase price was filled in */
+          cost_partial: x.lines_no_cost > 0 && x.lines_no_cost < x.lines,
+          price_paise: price,
+          item_cost_paise: itemCost,
+          suggested_price_paise: suggestedPrice(itemCost, marginBp),
+          at_loss: price !== null && sellingAtLoss(price, itemCost),
+          archived: !!x.archived,
+        };
+      });
+      // Lines with no cost add 0 to both sides, so the totals only ever compare like with like.
+      const sales = items.reduce((s2, i) => s2 + i.sales_with_cost_paise, 0);
+      const cost = items.reduce((s2, i) => s2 + i.cost_paise, 0);
+      const noCost = items.filter((i) => !i.cost_known);
+      items.sort((a, z) => z.profit_paise - a.profit_paise || z.sales_paise - a.sales_paise);
+      return {
+        period: q.period, from, to, margin_bp: marginBp,
+        totals: {
+          ...profitOf(sales, cost),
+          sales_with_cost_paise: sales,
+          cost_paise: cost,
+          items: items.length,
+          items_without_cost: noCost.length,
+          sales_without_cost_paise: noCost.reduce((s2, i) => s2 + (i.sales_paise - i.sales_with_cost_paise), 0),
+        },
+        items: items.slice(0, 500),
+        truncated: items.length > 500,
+        /** sold with no purchase price to compare against, biggest seller first */
+        without_cost: noCost
+          .sort((a, z) => z.sales_paise - a.sales_paise)
+          .slice(0, 100)
+          .map((i) => ({
+            item_id: i.item_id, name: i.name, unit: i.unit, qty_milli: i.qty_milli, sales_paise: i.sales_paise,
+            price_paise: i.price_paise, suggested_cost_paise: impliedCost(i.price_paise, marginBp),
+          })),
+        /** on the shelf right now at or below what the shop paid */
+        at_loss: items.filter((i) => i.at_loss).map((i) => ({ item_id: i.item_id, name: i.name, price_paise: i.price_paise, item_cost_paise: i.item_cost_paise })),
+      };
+    });
   });
 
   app.get('/reports/summary', async (req) => {

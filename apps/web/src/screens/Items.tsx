@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { squash } from '@voiceshop/core';
+import { marginText, profitOf, sellingAtLoss, squash, suggestedPrice } from '@voiceshop/core';
 import { api } from '../api';
 import type { Me } from '../App';
 import { Button, ErrorText, Field, Modal, rs, stockText, toPaise, useAction, useAsync } from '../ui';
@@ -98,6 +98,7 @@ function ItemForm({ me, item, onClose, onSaved }: { me: Me; item: Item | null; o
       )}
       <Field label={`Bikri daam ₹ / ${unit}`}><input inputMode="decimal" value={price} disabled={!canPrice} onChange={(e) => setPrice(e.target.value)} /></Field>
       {canCost && <Field label={`Kharid daam ₹ / ${unit}`}><input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /></Field>}
+      {canCost && canPrice && <PriceHint me={me} unit={unit} cost={cost} price={price} onUse={setPrice} />}
       {!item && <Field label={`Abhi stock (${unit})`}><input inputMode="decimal" value={stock} onChange={(e) => setStock(e.target.value)} /></Field>}
       <Field label={`Kam stock alert (${unit})`}><input inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} /></Field>
       {(!item || perms.includes('item.edit')) && <PackSizes unit={unit} rows={packs} onChange={setPacks} />}
@@ -112,6 +113,32 @@ function ItemForm({ me, item, onClose, onSaved }: { me: Me; item: Item | null; o
       </div>
       {item && perms.includes('stock.in') && <StockInline item={item} onDone={onSaved} />}
     </Modal>
+  );
+}
+
+
+/**
+ * What the shop's own margin suggests this item should sell for, and a warning when the price is at or
+ * below cost. Only a suggestion: the price changes when the shopkeeper taps it and saves.
+ */
+function PriceHint({ me, unit, cost, price, onUse }: { me: Me; unit: Item['unit']; cost: string; price: string; onUse: (v: string) => void }) {
+  const marginBp = me.current_shop!.profit_margin_bp;
+  const c = toPaise(cost);
+  const p = toPaise(price);
+  if (c === null || c <= 0) return null;
+  const want = suggestedPrice(c, marginBp);
+  if (!want) return null;
+  const loss = p !== null && sellingAtLoss(p, c);
+  // Above the shop's margin already: say what it earns, and leave the price alone.
+  const earning = p !== null && !loss && p >= want ? profitOf(p, c).margin_bp : null;
+  return (
+    <p className={`small ${loss ? 'error' : 'muted'}`}>
+      {loss && <strong>Bikri daam kharid se kam hai. </strong>}
+      Kharid + {marginText(marginBp)}% = {rs(want)} / {unit}.{' '}
+      {earning !== null
+        ? `Is daam par ${marginText(earning)}% munafa hai.`
+        : <Button kind="ghost" onClick={() => onUse(String(want / 100))}>Yahi daam rakho</Button>}
+    </p>
   );
 }
 

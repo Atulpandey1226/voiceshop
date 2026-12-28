@@ -43,7 +43,7 @@ Three parts. The web app and the server share one library, so a bill is calculat
 | `billing.ts` | Bills, voids, returns, pending UPI payments |
 | `stock.ts` | Stock in, adjustments (damage, expiry, count…), daily stock-update list |
 | `expenses.ts` | Shop expenses |
-| `reports.ts` | Sales / profit / udhaar reports, audit log, CSV export, account deletion |
+| `reports.ts` | Sales / profit / udhaar reports, profit per item (`/reports/profit`), audit log, CSV export, account deletion |
 | `whatsapp.ts` | Click-to-send WhatsApp links (receipt, reminder, payment received, daily summary) |
 
 Every route follows the same pattern:

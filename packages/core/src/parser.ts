@@ -49,6 +49,10 @@ export type Command =
   | { intent: 'STOCK_LIST'; group: StockGroup }
   | { intent: 'STOCK_VALUE' }
   | { intent: 'PRICE_ASK'; item: string; cost?: true }
+  | { intent: 'ITEM_PROFIT'; item: string }
+  | { intent: 'PROFIT_TOP'; period: Period }
+  | { intent: 'MISSING_COST' }
+  | { intent: 'PRICE_SUGGEST'; item: string }
   | { intent: 'SET_LOW'; item: string; qty: QtySpec }
   | { intent: 'SET_COST'; item: string; pricePaise: number; unit?: SpokenUnit }
   | { intent: 'RENAME_ITEM'; item: string; name: string }
@@ -90,7 +94,8 @@ export const INTENT_RISK: Record<Intent, 'none' | 'low' | 'medium' | 'high'> = {
   PAY_CREDIT: 'high', HOLD_BILL: 'low', RESUME_BILL: 'low', CLEAR_BILL: 'medium', RETURN: 'high',
   STOCK_IN: 'medium', STOCK_ADJUST: 'high', STOCK_COUNT: 'high', STOCK_CHECK: 'none', STOCK_UPDATE: 'none', ADD_ITEM: 'medium',
   PRICE_CHANGE: 'high', CREDIT_PAYMENT: 'high', CREDIT_BALANCE: 'none', EXPENSE: 'medium', REPORT: 'none',
-  STOCK_REDUCE: 'high', STOCK_LIST: 'none', STOCK_VALUE: 'none', PRICE_ASK: 'none', SET_LOW: 'medium', SET_COST: 'high', RENAME_ITEM: 'high',
+  STOCK_REDUCE: 'high', STOCK_LIST: 'none', STOCK_VALUE: 'none', PRICE_ASK: 'none',
+  ITEM_PROFIT: 'none', PROFIT_TOP: 'none', MISSING_COST: 'none', PRICE_SUGGEST: 'none', SET_LOW: 'medium', SET_COST: 'high', RENAME_ITEM: 'high',
   REMOVE_ITEM: 'high', ITEM_OPEN: 'none', CUSTOMER_ADD: 'low', CUSTOMER_OPEN: 'none', TOP_DEBTORS: 'none', SUPPLIER_DUE: 'none',
   SUPPLIER_PAID: 'high', OPEN_SCREEN: 'none',
   TOP_ITEMS: 'none', REORDER: 'none', CONFIRM: 'none', DENY: 'none', UNDO: 'medium', HELP: 'none', UNKNOWN: 'none',
@@ -261,7 +266,7 @@ function stripWords(text: string, words: RegExp): string {
   return text.replace(words, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function periodOf(t: string): Period {
+export function periodOf(t: string): Period {
   if (/\b(kal|yesterday|kल)\b/.test(t)) return 'yesterday';
   if (/\b(pichhle|pichle|last|pichla|pichhla)\s+(hafte|week|hafta|saptah)\b/.test(t)) return 'last_week';
   if (/\b(is|this)\s+(hafte|week|hafta)\b|\bweekly\b/.test(t)) return 'this_week';
@@ -314,6 +319,8 @@ const RE = {
   priceChange: /\b(ka karo|ki karo|ke karo|price|daam|dam|rate badlo|bhav badlo|mrp)\b/,
   paidBy: /^(.+?)\s+(?:ne|has|paid)\b.*?\b(diye|diya|di|de gaye|de gaya|de gayi|jama|paid|bhej|bheje|lautaye)\b/,
   balance: /^(.+?)\s+(?:ka|ki|ke|has|owes)?\s*(?:kitna|kitne|how much)\s*(?:baaki|baki|bakaya|udhaar|udhar|owe|due|hai|dena)/,
+  /** "aaj ka munafa kitna hai" reads like a name + balance or an item + stock, but it asks about the shop's own takings */
+  shopTakings: /\b(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|margin|bachat|bikri|kamai|kamaai|galla|dhanda)\b/,
   setQty: /(?<!\badd )\bkaro$/,
 };
 
@@ -349,7 +356,7 @@ function parseOne(t: string): Command[] {
     if (name && amt) return [{ intent: 'CREDIT_PAYMENT', customer: name, amountPaise: amt }];
   }
   const bal = RE.balance.exec(t);
-  if (bal && !RE.stockCheck.test(t) && !RE.stockAsk.test(t)) {
+  if (bal && !RE.stockCheck.test(t) && !RE.stockAsk.test(t) && !RE.shopTakings.test(bal[1]!)) {
     const name = cleanName(bal[1]!);
     if (name) return [{ intent: 'CREDIT_BALANCE', customer: name }];
   }
@@ -374,8 +381,8 @@ function parseOne(t: string): Command[] {
   if (RE.topItems.test(t)) return [{ intent: 'TOP_ITEMS', period: /\b(aaj|today)\b/.test(t) ? 'today' : periodOrDefault(t, '30d') }];
   const ask = RE.stockAsk.exec(t);
   const asked = ask && (ask[1] ?? ask[2] ?? ask[3] ?? ask[4]);
-  if (asked && !t.split(' ').some(isNumberWord)) return [{ intent: 'STOCK_CHECK', item: stripWords(asked, /\b(abhi|bach[aie]|pad[aie]|dukaan mein|ka|ki|ke)\b/g) }];
-  if (RE.stockCheck.test(t)) {
+  if (asked && !t.split(' ').some(isNumberWord) && !RE.shopTakings.test(asked)) return [{ intent: 'STOCK_CHECK', item: stripWords(asked, /\b(abhi|bach[aie]|pad[aie]|dukaan mein|ka|ki|ke)\b/g) }];
+  if (RE.stockCheck.test(t) && !RE.shopTakings.test(t)) {
     const item = stripWords(t, /\b(kitna|kitne|kitni|bacha|bache|bachi|hai|hain|stock|how much|how many|left|is|are|of|ka|ki|ke|abhi)\b/g);
     if (item) return [{ intent: 'STOCK_CHECK', item }];
   }

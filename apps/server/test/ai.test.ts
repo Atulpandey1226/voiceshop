@@ -80,6 +80,11 @@ describe('AI help', () => {
     expect((await caller(c, S)('POST', '/v1/ai/ask', { question: 'munafa' })).statusCode).toBe(403);
   });
 
+  it('ask: profit per item is one of the reports it may choose', async () => {
+    reply = { topic: 'item_profit', period: 'this_month' };
+    expect((await caller(c, O)('POST', '/v1/ai/ask', { question: 'kis cheez mein sabse zyada munafa hai' })).json()).toEqual(reply);
+  });
+
   it('provider errors, bad JSON and wrong shapes become one clean 503', async () => {
     const call = caller(c, O);
     for (const [s, r] of [[429, {}], [500, {}], [200, 'not json'], [200, { topic: 'drop table', period: 'today' }]] as const) {

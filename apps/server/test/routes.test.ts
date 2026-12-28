@@ -22,6 +22,7 @@ const SHOP = [
   'GET /v1/members', 'POST /v1/members', 'PATCH /v1/members/:userId', 'DELETE /v1/members/:userId',
   'GET /v1/items', 'GET /v1/items/:id', 'POST /v1/items', 'PATCH /v1/items/:id', 'POST /v1/items/:id/archive',
   'POST /v1/items/:id/aliases', 'DELETE /v1/items/:id/aliases/:aliasId', 'GET /v1/items/:id/movements',
+  'GET /v1/items/without-cost', 'POST /v1/items/costs',
   'GET /v1/customers', 'GET /v1/customers/:id', 'POST /v1/customers', 'PATCH /v1/customers/:id', 'GET /v1/customers/:id/ledger',
   'POST /v1/customers/:id/payments', 'POST /v1/customers/:id/opening', 'POST /v1/customers/:id/erase',
   'POST /v1/bills', 'GET /v1/bills', 'GET /v1/bills/:id', 'POST /v1/bills/:id/void', 'POST /v1/bills/:id/returns',
@@ -29,7 +30,7 @@ const SHOP = [
   'GET /v1/whatsapp/bills/:id', 'GET /v1/whatsapp/customers/:id/reminder', 'GET /v1/whatsapp/customers/:id/payments/:paymentId', 'GET /v1/whatsapp/daily-summary',
   'POST /v1/stock/in', 'POST /v1/stock/adjust', 'POST /v1/stock/changes', 'GET /v1/stock/update',
   'POST /v1/expenses', 'GET /v1/expenses',
-  'GET /v1/reports/summary', 'GET /v1/audit', 'GET /v1/audit/verify', 'GET /v1/exports/:entity',
+  'GET /v1/reports/summary', 'GET /v1/reports/profit', 'GET /v1/audit', 'GET /v1/audit/verify', 'GET /v1/exports/:entity',
   'POST /v1/privacy/delete-account', 'DELETE /v1/privacy/delete-account',
 ];
 

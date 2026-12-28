@@ -15,7 +15,7 @@ export interface Me {
   user: { id: string; phone_masked: string; has_pin: boolean };
   device_id: string;
   shops: Array<{ id: string; name: string; role: string }>;
-  current_shop: null | { id: string; name: string; role: 'owner' | 'manager' | 'staff'; permissions: string[]; pin_permissions: string[] };
+  current_shop: null | { id: string; name: string; role: 'owner' | 'manager' | 'staff'; permissions: string[]; pin_permissions: string[]; profit_margin_bp: number };
   pending_devices: Array<{ id: string; label: string | null; approve_after: string }>;
 }
 

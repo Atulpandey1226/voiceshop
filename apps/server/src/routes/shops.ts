@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { normalise, permissionSet, pinPermissionSet, schemas } from '@voiceshop/core';
+import { clampMargin, normalise, permissionSet, pinPermissionSet, schemas } from '@voiceshop/core';
 import { authenticate, inShop, parse, type ShopCtx, type Services } from '../context';
 import { withTx, type Db } from '../db/pool';
 import { uuidv7 } from '../lib/crypto';
@@ -96,8 +96,17 @@ export default async function shopRoutes(app: FastifyInstance, svc: Services) {
       let current = null;
       if (a.shopId) {
         const m = shops.rows.find((s) => s.id === a.shopId);
-        const pm = (await db.query('select permissions from shop_members where shop_id = $1 and user_id = $2', [a.shopId, a.userId])).rows[0];
-        if (m) current = { id: m.id, name: m.name, role: m.role, permissions: permissionSet(m.role, pm?.permissions ?? {}), pin_permissions: pinPermissionSet(m.role, pm?.permissions ?? {}) };
+        const pm = (await db.query(
+          `select m.permissions, s.settings from shop_members m join shops s on s.id = m.shop_id where m.shop_id = $1 and m.user_id = $2`,
+          [a.shopId, a.userId],
+        )).rows[0];
+        if (m) current = {
+          id: m.id, name: m.name, role: m.role,
+          permissions: permissionSet(m.role, pm?.permissions ?? {}),
+          pin_permissions: pinPermissionSet(m.role, pm?.permissions ?? {}),
+          // the screens suggest prices with it, so every screen needs it without another call
+          profit_margin_bp: clampMargin(pm?.settings?.profit_margin_bp),
+        };
       }
       return {
         user: { id: u.id, name: u.name, phone_masked: maskPhone(svc.cipher.decrypt(`user:${u.id}`, u.phone_enc)), has_pin: u.has_pin },

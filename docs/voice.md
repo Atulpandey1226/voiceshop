@@ -55,6 +55,10 @@ Nothing is guessed silently when it matters:
 | `Gupta traders ko 5000 diye` · `Gupta traders ko kitna dena hai` | Wholesalers. A payment settles their oldest saved bill first |
 | `stock kholo` · `khata dikhao` · `bill par jao` | Opens a screen |
 | `aaj kitna bika` | Today's sales |
+| `atta mein kitna munafa hai` · `maggi ka margin kya hai` | Profit on one item at today's prices (needs `cost.view`) |
+| `atta ka rate kya rakhun` · `maggi kitne ka bechun` | What to charge: purchase price + the shop's margin. It never lowers a price that already earns more |
+| `sabse zyada munafa kis mein hai` | The items that earned most in the period |
+| `kiska kharid daam nahi likha hai` | The items whose purchase price is still missing |
 
 List mode can be switched off on the billing screen; then every phrase is added as soon as it is heard.
 

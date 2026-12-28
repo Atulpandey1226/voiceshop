@@ -12,7 +12,7 @@ import { AppError, E } from '../lib/errors';
  */
 
 const UNITS = ['kg', 'g', 'l', 'ml', 'pcs', 'dozen', 'peti', 'bora', 'box', 'packet'] as const;
-const TOPICS = ['sales', 'profit', 'top_items', 'payments', 'expenses', 'udhaar', 'low_stock', 'purchases', 'busy_hours', 'returns', 'unknown'] as const;
+const TOPICS = ['sales', 'profit', 'item_profit', 'top_items', 'payments', 'expenses', 'udhaar', 'low_stock', 'purchases', 'busy_hours', 'returns', 'unknown'] as const;
 const PERIODS = ['today', 'yesterday', '7d', '30d', 'this_week', 'last_week', 'this_month', 'last_month', 'fy'] as const;
 
 // What the model must return. Kept plain (no min/max/regex): providers support only part of JSON Schema.
@@ -168,7 +168,8 @@ export default async function aiRoutes(app: FastifyInstance, svc: Services) {
       system: `You route a shopkeeper's question (Hindi, Hinglish or English) to one report. You do not answer it, and you need no data.
 Topics:
 - sales: how much was sold, bikri, kamai, number of bills
-- profit: munafa, fayda
+- profit: the shop's whole munafa / fayda for a period
+- item_profit: which items earn the most, munafa per item, "kis cheez mein sabse zyada munafa", items with no purchase price
 - top_items: which items sold most, "kya zyada bika"
 - payments: cash / UPI / card / udhaar split
 - expenses: kharcha

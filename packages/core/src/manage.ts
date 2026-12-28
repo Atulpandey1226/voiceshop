@@ -1,7 +1,7 @@
 // Rules for running the shop by voice (not the current bill): stock, item settings, khata, wholesalers, opening screens.
 // parseCommand() tries these first; they only match sentences that name what they are about ("stock", "naam", "khata"...).
 import { isNumberWord, readNumber } from './numbers';
-import { cleanName, parseCommand, parseItemPhrases, unitOf, type Command, type ItemPhrase, type ParseResult } from './parser';
+import { cleanName, parseCommand, parseItemPhrases, periodOf, unitOf, type Command, type ItemPhrase, type ParseResult } from './parser';
 import { normalise } from './normalize';
 import { joinHeard, splitRunOn } from './spoken-list';
 import type { CatalogueEntry } from './match';
@@ -20,6 +20,8 @@ const OPEN = '(?:kholo|khol do|khol|open karo|open|dikhao|dikha do)';
 const RATE = '(?:rate|bhav|daam|dam|price|mrp|keemat)';
 const COST = '(?:kharid|khareed|kharida|cost|purchase)';
 const DROP = '(?:hatao|hata do|hata|delete karo|delete|remove karo|remove|mita do|mitao|band karo|nikalo|nikal do)';
+const PROFIT = '(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|bachat|margin)';
+const CHARGE = /\b(?:rakhu|rakhun|rakhoon|rakhe|rakhein|bechu|bechun|bechoon|bechein|lagau|lagaun|lagaaun)\b|\b(?:rakhna|bechna|lagana) chahiye\b/;
 const WHO = /\b(?:kya|kaun|kaunsa|kaunse|kaunsi|konsa|konse|kis|kiska|kitne)\b/;
 const LESS = /\b(?:kam karo|kam kar|kam|ghatao|ghata do|ghata|minus|nikalo|nikal do|nikal|hatao|hata do|hata)\b/;
 
@@ -44,6 +46,11 @@ const RE = {
   removeItem: new RegExp(`^item (.+?)(?: ko)? ${DROP}$|^(.+?) item(?: ko)? ${DROP}(?: (?:saman|list|dukaan) se)?$|^(.+?)(?: ko)? (?:saman|dukaan|saman ki list) se ${DROP}$|^(?:saman|dukaan|saman ki list) se (.+?)(?: ko)? ${DROP}$`),
   priceAsk: new RegExp(`^(.+?) k[aie] ${RATE}(?: (?:kya|kitn[aie]))?(?: (?:hai|batao|chal raha hai))*$|^(.+?) kitne (?:rs )?k[aie] (?:hai|hain|kg|l|packet|milta hai|milti hai)$`),
   unsold: /\bnahi (?:bika|bike|biki|bik|bikta|bikte|bikti|chal)\b/,
+  itemProfit: new RegExp(`^(.+?) (?:mein|me|pe|par|per|k[aie]) (?:kitn[aie] |kya |kaisa )?${PROFIT}(?: (?:kitn[aie]|kya|hai|hota|milta|hua|hoga|batao|bata do|bata|per|par|pe))*$`),
+  profitTop: new RegExp(`\\bsabse (?:zyada|jyada|adhik|achha|achcha) ${PROFIT}\\b|${PROFIT}\\b[^.]*\\bsabse (?:zyada|jyada|adhik)\\b|\\bkis (?:cheez |item |saman |maal )?(?:mein|me|pe|par) (?:sabse |zyada |jyada )*${PROFIT}\\b`),
+  missingCost: new RegExp(`${COST}(?: k[aie])? ${RATE}|${RATE}[^.]*${COST}`),
+  /** a whole-shop question, so the name in front of it is a period, not an item */
+  notAnItem: /^(?:aaj|kal|is|us|parso|pichhle|pichhla|pichhli|pichle|dukaan|dukan|poora|pura|sab|sabka|sab ka|kul|total|saal|hafte|hafta|mahine|mahina|month|week|year|galla|bikri|sale|sales|dhanda)\b/,
 };
 
 const words = (s: string) => s.split(' ').filter(Boolean);
@@ -106,6 +113,18 @@ export function parseManage(t: string): Command | null {
   if (limit) {
     const items = parseItemPhrases(limit);
     if (items.length === 1 && items[0]!.qty.milli !== undefined) return { intent: 'SET_LOW', item: items[0]!.query, qty: items[0]!.qty };
+  }
+
+  // ---- profit ----
+  // "kiska kharid daam nahi likha hai" lists the items whose purchase price is still missing.
+  if (WHO.test(t) && /\bnahi\b/.test(t) && RE.missingCost.test(t) && !hasNumber(t)) return { intent: 'MISSING_COST' };
+  if (RE.profitTop.test(t) && !hasNumber(t)) return { intent: 'PROFIT_TOP', period: periodOf(t) };
+  // One item: the answer is the margin on the shelf right now, so no period is needed.
+  if ((m = RE.itemProfit.exec(t)) && single(m[1]) && !RE.notAnItem.test(t) && !hasNumber(t)) return { intent: 'ITEM_PROFIT', item: single(m[1]) };
+  // "atta ka rate kya rakhun" asks what to charge: purchase price + the shop's margin.
+  if (CHARGE.test(t) && !hasNumber(t)) {
+    const name = single(strip(t, new RegExp(`\\b(?:${RATE}|${COST}|${PROFIT}|kya|kitn[aie]|kaun sa|konsa|kaunsa|mein|me|ka|ki|ke|ko|par|pe|per|wala|wali|rakhu|rakhun|rakhoon|rakhe|rakhein|rakhna|bechu|bechun|bechoon|bechein|bechna|lagau|lagaun|lagaaun|lagana|chahiye|hai|karu|karun|main|mai|hum|batao|bata)\\b`, 'g')));
+    if (name) return { intent: 'PRICE_SUGGEST', item: name };
   }
 
   if ((m = RE.costAsk.exec(t)) && single(m[1]) && !hasNumber(t)) return { intent: 'PRICE_ASK', item: single(m[1]), cost: true };

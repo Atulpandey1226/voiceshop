@@ -74,6 +74,10 @@ function ShopSettings({ me, reload }: { me: Me; reload: () => void }) {
         </select>
       </Field>
       <Field label="Staff discount limit (%)"><input inputMode="numeric" value={form.discount_limit_bp / 100} onChange={(e) => set('discount_limit_bp', Math.round(Number(e.target.value) * 100) || 0)} /></Field>
+      <Field label="Munafa margin (%) — isi se bikri daam ka sujhaav banta hai">
+        <input inputMode="decimal" value={form.profit_margin_bp / 100} onChange={(e) => set('profit_margin_bp', Math.min(Math.max(Math.round(Number(e.target.value) * 100) || 0, 0), 20000))} />
+      </Field>
+      <p className="muted small">Kharid daam + yeh margin = sujhaya gaya bikri daam. Daam apne aap kabhi nahi badalta; sujhaav par tap karne se hi badlega.</p>
       <ErrorText error={err} />
       {msg && <p className="ok">{msg}</p>}
       <Button onClick={async () => {
@@ -81,7 +85,7 @@ function ShopSettings({ me, reload }: { me: Me; reload: () => void }) {
         try {
           await api('PATCH', '/shops/current', {
             name: form.name, address: form.address || null, bill_footer: form.bill_footer || null,
-            settings: { round_off: form.round_off, speak_replies: form.speak_replies, language: form.language, discount_limit_bp: form.discount_limit_bp, ...(me.current_shop!.role === 'owner' ? { ai_enabled: form.ai_enabled } : {}) },
+            settings: { round_off: form.round_off, speak_replies: form.speak_replies, language: form.language, discount_limit_bp: form.discount_limit_bp, profit_margin_bp: form.profit_margin_bp, ...(me.current_shop!.role === 'owner' ? { ai_enabled: form.ai_enabled } : {}) },
           });
           setMsg('Save ho gaya');
           reload();

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { matchItem, normalise, schemas, STARTER_ITEMS, type StarterItem } from '@voiceshop/core';
-import { authenticate, IdParam, inShop, parse, type ShopCtx, type Services } from '../context';
+import { clampMargin, impliedCost, matchItem, normalise, schemas, STARTER_ITEMS, suggestedPrice, type StarterItem } from '@voiceshop/core';
+import { authenticate, idempotent, IdParam, inShop, parse, type ShopCtx, type Services } from '../context';
 import { uuidv7 } from '../lib/crypto';
 import { E, isUniqueViolation } from '../lib/errors';
 
@@ -61,6 +61,76 @@ export default async function itemRoutes(app: FastifyInstance, svc: Services) {
       args.push(Math.min(q.limit === 50 ? 2000 : q.limit, 2000));
       const r = await ctx.db.query(`${ITEM_SELECT} where ${where.join(' and ')} order by i.name limit $${args.length}`, args);
       return { items: r.rows.map((x) => itemOut(x, ctx.can('cost.view'))) };
+    });
+  });
+
+  /**
+   * Items with no purchase price, so profit cannot be worked out for them. Busiest first: filling in
+   * the top of this list fixes most of the missing profit. `suggested_cost_paise` is only a starting
+   * point for the box — what the current selling price would imply at the shop's own margin.
+   */
+  app.get('/items/without-cost', async (req) => {
+    const q = parse(schemas.ListQuery, req.query);
+    return inShop(svc, req, async (ctx) => {
+      if (!ctx.can('cost.view')) throw E.forbidden('You cannot see purchase prices.');
+      const marginBp = clampMargin(ctx.settings.profit_margin_bp as number);
+      const r = await ctx.db.query(
+        `select i.id, i.name, i.unit, i.price_paise, coalesce(s.qty_milli, 0) as stock_milli, i.version,
+                coalesce(sold.qty_milli, 0) as sold_milli, coalesce(sold.sales_paise, 0) as sales_paise
+           from items i
+           left join item_stock s on s.item_id = i.id and s.shop_id = i.shop_id
+           left join (select l.item_id, sum(l.qty_milli) as qty_milli, sum(l.net_paise) as sales_paise
+                        from bill_lines l join bills b on b.id = l.bill_id
+                       where b.status = 'completed' and b.completed_at >= now() - interval '30 days'
+                       group by l.item_id) sold on sold.item_id = i.id
+          where i.deleted_at is null and i.avg_cost_paise is null
+          order by coalesce(sold.sales_paise, 0) desc, coalesce(s.qty_milli, 0) desc, i.name
+          limit $1`,
+        [Math.min(q.limit === 50 ? 200 : q.limit, 200)],
+      );
+      const total = await ctx.db.query('select count(*)::int n from items where deleted_at is null and avg_cost_paise is null');
+      return {
+        margin_bp: marginBp,
+        total: total.rows[0].n,
+        items: r.rows.map((x) => ({
+          id: x.id, name: x.name, unit: x.unit, version: x.version,
+          price_paise: Number(x.price_paise),
+          stock_milli: Number(x.stock_milli),
+          sold_milli: Number(x.sold_milli),
+          sales_paise: Number(x.sales_paise),
+          suggested_cost_paise: impliedCost(Number(x.price_paise), marginBp),
+        })),
+      };
+    });
+  });
+
+  /** Purchase prices for many items in one go, from that screen. All are saved, or none. */
+  app.post('/items/costs', async (req) => {
+    const body = parse(schemas.ItemCosts, req.body);
+    return inShop(svc, req, async (ctx) => {
+      await ctx.require('item.edit');
+      if (!ctx.can('cost.view')) throw E.forbidden('You cannot change purchase price.');
+      return idempotent(ctx, body.client_id, 'item.costs', body.items, async () => {
+        const marginBp = clampMargin(ctx.settings.profit_margin_bp as number);
+        const saved: Array<{ id: string; name: string; cost_paise: number; price_paise: number; suggested_price_paise: number; at_loss: boolean }> = [];
+        const notFound: string[] = [];
+        for (const row of body.items) {
+          const before = await ctx.db.query('select name, price_paise, avg_cost_paise from items where id = $1 and deleted_at is null for update', [row.item_id]);
+          if (!before.rowCount) {
+            notFound.push(row.item_id);
+            continue;
+          }
+          const b = before.rows[0];
+          await ctx.db.query('update items set avg_cost_paise = $2, version = version + 1, updated_at = now(), updated_by = $3 where id = $1', [row.item_id, row.cost_paise, ctx.userId]);
+          await ctx.audit('item.cost_change', 'item', row.item_id, { cost_paise: b.avg_cost_paise }, { cost_paise: row.cost_paise });
+          saved.push({
+            id: row.item_id, name: b.name, cost_paise: row.cost_paise, price_paise: Number(b.price_paise),
+            suggested_price_paise: suggestedPrice(row.cost_paise, marginBp),
+            at_loss: Number(b.price_paise) <= row.cost_paise,
+          });
+        }
+        return { saved: saved.length, items: saved, not_found: notFound };
+      });
     });
   });
 

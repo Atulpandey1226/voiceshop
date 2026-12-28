@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Chat, type ChatMessage } from '../Chat';
 import type { Me } from '../App';
 import { Button, ErrorText, qtyText, rs, useAsync, WhatsAppButton } from '../ui';
+import Profit from './Profit';
 
 const PERIODS: Array<[string, string]> = [['today', 'Aaj'], ['yesterday', 'Kal'], ['7d', '7 din'], ['this_month', 'Is mahine'], ['last_month', 'Pichhla mahina'], ['fy', 'Saal']];
 
@@ -48,7 +49,7 @@ export default function Reports({ me }: { me: Me }) {
           )}
           <h3>Sabse zyada bika</h3>
           {d.top_by_value.map((i: any) => <div className="line" key={i.item_id}><span>{i.name} · {qtyText(i.qty_milli, i.unit)}</span><span>{rs(i.sales_paise)}</span></div>)}
-          {d.profit?.profit_unknown_items.length > 0 && <p className="muted small">Kharid daam nahi: {d.profit.profit_unknown_items.map((i: any) => i.name).join(', ')}</p>}
+          {me.current_shop!.permissions.includes('cost.view') && <Profit me={me} period={period} />}
           {d.by_day.length > 1 && (
             <>
               <h3>Din ke hisaab se</h3>
@@ -108,9 +109,11 @@ function AskAi() {
     setBusy(true);
     try {
       const c = await api<{ topic: string; period: string }>('POST', '/ai/ask', { question });
+      // the AI only picks the report; every number below is read from our own report
+      const path = c.topic === 'item_profit' ? 'profit' : 'summary';
       add('app', c.topic === 'unknown'
         ? 'Iska jawab report mein nahi hai. Bikri, munafa, item, kharcha ya udhaar ke baare mein poochiye.'
-        : answer(c.topic, c.period, await api('GET', `/reports/summary?period=${c.period}`)));
+        : answer(c.topic, c.period, await api('GET', `/reports/${path}?period=${c.period}`)));
     } catch (e) {
       add('app', e instanceof Error ? e.message : 'Jawab nahi mila. Phir se poochiye.');
     } finally {
@@ -140,6 +143,12 @@ function answer(topic: string, period: string, d: any): string {
   switch (topic) {
     case 'sales': return `${p}: bikri ${rs(d.net_sales_paise)}, ${d.bills} bill.`;
     case 'profit': return d.profit ? `${p}: andaazan munafa ${rs(d.profit.estimated_profit_paise)}.` : 'Munafa dekhne ki ijaazat nahi hai.';
+    case 'item_profit': {
+      const best = (d.items ?? []).filter((x: any) => x.profit_paise > 0).slice(0, 5);
+      const left = d.totals?.items_without_cost ? ` ${d.totals.items_without_cost} item ka kharid daam nahi likha hai.` : '';
+      if (!best.length) return `${p}: kisi item par munafa nahi dikh raha.${left}`;
+      return `${p} sabse zyada munafa: ${best.map((x: any) => `${x.name} ${rs(x.profit_paise)}`).join(', ')}. Kul ${rs(d.totals.profit_paise)}.${left}`;
+    }
     case 'top_items': return `${p} sabse zyada: ${d.top_by_value.slice(0, 5).map((i: any) => `${i.name} (${rs(i.sales_paise)})`).join(', ') || 'kuch nahi'}.`;
     case 'payments': return `${p}: ${d.payment_split.map((x: any) => `${x.mode}${x.status === 'pending' ? ' (pending)' : ''} ${rs(x.amount_paise)}`).join(', ') || 'koi payment nahi'}.`;
     case 'expenses': return `${p}: kharcha ${rs(d.expenses_paise)}.`;

@@ -1,7 +1,7 @@
 // What a spoken command about the shop (stock, items, khata, wholesalers, reports) does. Used by the Bill and the Stock mic.
 // Nothing is saved here directly: a change comes back as `confirm`, and the screen runs it after the shopkeeper agrees.
 import {
-  costPerBaseUnit, matchCustomer, matchItem, resolveQty, unitLooksMissing,
+  costPerBaseUnit, marginText, matchCustomer, matchItem, profitOf, resolveQty, sellingAtLoss, suggestedPrice, unitLooksMissing,
   type CatalogueEntry, type Command, type ItemPhrase, type Permission, type QtyResult, type Screen, type StockGroup,
 } from '@voiceshop/core';
 import { api, newId } from './api';
@@ -185,6 +185,47 @@ async function plan(c: Command, s: ShopData): Promise<Reply | null> {
       need('cost.view');
       return { say: it.cost_paise ? `${it.name} ka kharid daam ${rs(it.cost_paise)} ka ek ${per(it)}.` : `${it.name} ka kharid daam nahi likha hai.` };
     }
+    // ---------- profit ----------
+    case 'ITEM_PROFIT': {
+      need('cost.view');
+      const it = itemOf(c.item, await s.fresh());
+      if (!it.cost_paise) return { say: `${it.name} ka kharid daam nahi likha hai, isliye munafa nahi bata sakte. "Kharid daam" bol kar likhwaiye.` };
+      const { profit_paise, margin_bp } = profitOf(it.price_paise, it.cost_paise);
+      const how = margin_bp === null ? '' : ` Yaani ${marginText(margin_bp)} percent.`;
+      if (profit_paise <= 0) return { say: `${it.name} par koi munafa nahi: ${rs(it.price_paise)} mein bechte hain aur ${rs(it.cost_paise)} ka aata hai.` };
+      return { say: `${it.name} ${rs(it.price_paise)} mein bikta hai, ${rs(it.cost_paise)} ka aata hai. Ek ${per(it)} par ${rs(profit_paise)} munafa.${how}` };
+    }
+    case 'PRICE_SUGGEST': {
+      need('cost.view');
+      const it = itemOf(c.item, await s.fresh());
+      if (!it.cost_paise) return { say: `${it.name} ka kharid daam pehle likhwaiye, phir daam bata sakte hain.` };
+      const want = suggestedPrice(it.cost_paise, s.shop.profit_margin_bp);
+      const earns = profitOf(it.price_paise, it.cost_paise).margin_bp;
+      const now = sellingAtLoss(it.price_paise, it.cost_paise)
+        ? ` Abhi ${rs(it.price_paise)} hai, jo kharid daam se bhi kam hai.`
+        : it.price_paise === want ? ' Abhi yahi daam hai.'
+        : it.price_paise > want ? ` Abhi ${rs(it.price_paise)} hai, usmein ${earns === null ? '' : marginText(earns) + ' percent '}munafa hai — isse kam karne ki zaroorat nahi.`
+        : ` Abhi ${rs(it.price_paise)} hai.`;
+      return { say: `${it.name}: ${rs(it.cost_paise)} ka aata hai, ${marginText(s.shop.profit_margin_bp)} percent margin par ${rs(want)} per ${per(it)} rakh sakte hain.${now} Daam Saman screen se badlein.` };
+    }
+    case 'PROFIT_TOP': {
+      need('cost.view');
+      if (!s.shop.permissions.includes('report.full')) throw new Problem('Iski permission nahi hai. Malik se kahiye.');
+      const r = await api<{ items: Array<{ name: string; profit_paise: number }>; totals: { profit_paise: number; items_without_cost: number } }>(
+        'GET', `/reports/profit?period=${c.period}`,
+      );
+      const best = r.items.filter((x) => x.profit_paise > 0).slice(0, 3);
+      if (!best.length) return { say: 'Is waqt tak kisi item par munafa nahi dikh raha.' };
+      const left = r.totals.items_without_cost ? ` ${r.totals.items_without_cost} item ka kharid daam nahi likha hai.` : '';
+      return { say: `Sabse zyada munafa: ${best.map((x) => `${x.name} ${rs(x.profit_paise)}`).join(', ')}. Kul ${rs(r.totals.profit_paise)}.${left}` };
+    }
+    case 'MISSING_COST': {
+      need('cost.view');
+      const r = await api<{ total: number; items: Array<{ name: string }> }>('GET', '/items/without-cost');
+      if (!r.total) return { say: 'Sab item ka kharid daam likha hua hai.' };
+      return { say: `${r.total} item ka kharid daam nahi likha: ${names(r.items.map((x) => x.name))}. Hisaab screen par "Kharid daam bharein" se bhar sakte hain.` };
+    }
+
     case 'PRICE_CHANGE': {
       need('item.edit', 'item.price');
       const it = itemOf(c.item);

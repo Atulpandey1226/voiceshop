@@ -1,6 +1,7 @@
 // Shared validation schemas. Strict objects: unknown fields are rejected (mass-assignment protection).
 import { z } from 'zod';
 import { MAX_BILL_PAISE, MAX_PRICE_PAISE, MAX_QTY_MILLI } from './money';
+import { DEFAULT_MARGIN_BP, MAX_MARGIN_BP } from './profit';
 import { PERMISSIONS } from './permissions';
 import { SHOP_TYPES } from './starter';
 
@@ -73,6 +74,8 @@ export const ShopSettings = z.strictObject({
   default_credit_limit_paise: z.number().int().min(0).max(100_000_000).default(200000),
   stock_update_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('08:30'),
   speak_replies: z.boolean().default(true),
+  /** suggested selling price = purchase price + this markup (1000 = +10%). Only ever a suggestion. */
+  profit_margin_bp: z.number().int().min(0).max(MAX_MARGIN_BP).default(DEFAULT_MARGIN_BP),
   /** owner's switch: lets the server send phrases / bill photos to the AI provider */
   ai_enabled: z.boolean().default(false),
 });
@@ -156,6 +159,16 @@ export const ItemUpdate = z.strictObject({
 });
 
 export const AliasAdd = z.strictObject({ alias, source: z.enum(['user', 'learned']).default('user') });
+
+/** Purchase prices filled in for several items at once, from the "kharid daam" screen. */
+export const ItemCosts = z.strictObject({
+  client_id: uuid,
+  items: z
+    .array(z.strictObject({ item_id: uuid, cost_paise: pricePaise }))
+    .min(1)
+    .max(200)
+    .refine((l) => new Set(l.map((x) => x.item_id)).size === l.length, 'the same item is there twice'),
+});
 
 // ---------- Customers ----------
 export const CustomerCreate = z.strictObject({
