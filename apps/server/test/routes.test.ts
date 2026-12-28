@@ -30,7 +30,7 @@ const SHOP = [
   'GET /v1/whatsapp/bills/:id', 'GET /v1/whatsapp/customers/:id/reminder', 'GET /v1/whatsapp/customers/:id/payments/:paymentId', 'GET /v1/whatsapp/daily-summary',
   'POST /v1/stock/in', 'POST /v1/stock/adjust', 'POST /v1/stock/changes', 'GET /v1/stock/update',
   'POST /v1/expenses', 'GET /v1/expenses',
-  'GET /v1/reports/summary', 'GET /v1/reports/profit', 'GET /v1/audit', 'GET /v1/audit/verify', 'GET /v1/exports/:entity',
+  'GET /v1/reports/summary', 'GET /v1/reports/profit', 'GET /v1/reports/trend', 'GET /v1/audit', 'GET /v1/audit/verify', 'GET /v1/exports/:entity',
   'POST /v1/privacy/delete-account', 'DELETE /v1/privacy/delete-account',
 ];
 

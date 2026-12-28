@@ -1,5 +1,6 @@
 export * from './money';
 export * from './profit';
+export * from './trend';
 export * from './bill';
 export * from './fy';
 export * from './normalize';

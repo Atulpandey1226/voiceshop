@@ -60,6 +60,15 @@ export function allocate(amount: number, weights: number[]): number[] {
   return out;
 }
 
+/**
+ * Change from `before` to `now`, in basis points (1000 = +10%). Null when there is nothing to compare
+ * against (a first day, or a baseline of zero), which is not the same as "no change".
+ */
+export function changeBp(now: number, before: number): number | null {
+  if (before === 0) return null;
+  return mulDivRound(now - before, 10000, Math.abs(before));
+}
+
 const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export function formatPaise(paise: number): string {

@@ -51,6 +51,7 @@ packages/core/     Shared logic, no I/O: voice parser, money and bill maths, uni
   src/spoken-list.ts pauses, transcripts        src/starter.ts      ready-made item lists
   src/manage.ts      stock, khata, wholesaler and "open screen" sentences
   src/profit.ts      CP / SP / profit, and the price a margin suggests
+  src/trend.ts       naming day / week / month buckets and the change between them
   test/voice-corpus/ sample shop sentences the parser is measured against
 
 apps/server/       API (Fastify + PostgreSQL)
@@ -60,7 +61,7 @@ apps/server/       API (Fastify + PostgreSQL)
   migrations/        database schema, in order (add a new file; never edit an applied one)
 
 apps/web/          React web app
-  src/screens/       Billing (own folder), Items, Khata, Stock, Reports, Profit, More
+  src/screens/       Billing (own folder), Items, Khata, Stock, Reports, Profit, Trend, More
   src/voice.ts       microphone and speech        src/api.ts   API calls and login tokens
   src/shop-commands.ts  what the spoken shop commands do (shared by both mics)
   e2e/               browser tests (Playwright) + e2e/server.ts, the test server they run against
@@ -82,7 +83,10 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 - **Voice for the whole shop:** a mic on the Stock tab too: count a shelf aloud and save it once, goods in, reduce stock, low-stock limit, purchase price, rename or remove items, stock questions, open a khata, pay a wholesaler, open any screen. [All commands](docs/voice.md#spoken-words-the-shopkeeper-should-know).
 - **Wholesaler bills:** photo stored, AI reads it, checked lines add stock and cost once, amount owed per wholesaler.
 - **WhatsApp (click-to-send):** bill receipt, udhaar reminder with UPI ID, payment received, owner's daily summary.
-- **Reports:** sales, payment split, top items, sales by day and hour, udhaar, staff voids/returns, expenses. Audit log, CSV export.
+- **Reports:** sales, payment split, top items, sales by hour, udhaar, staff voids/returns, expenses. Audit log, CSV export.
+- **Day, week, month:** the same shop broken down by day (14), week (8) or month (6) — sales, bills, profit after expenses, and
+  each bucket against the one before it in percent, with the best one named. Quiet days are zero buckets, not gaps, and the
+  bucket still in progress is marked so it is not read as a fall. Weeks start on Monday; every bucket is an IST calendar day.
 - **Profit:** purchase price (CP), selling price (SP) and profit for every item sold, with the margin each came to.
   Cost is taken from the bill, as it stood when the item was sold, so re-pricing today never rewrites last month's profit.
   Items sold before anyone filled in a purchase price are kept out of the total and listed instead, with a one-screen way to
@@ -95,15 +99,15 @@ Start with [docs/architecture.md](docs/architecture.md) for how the parts fit to
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | 475 | Voice parser (incl. a corpus of shop sentences, Devanagari), money, bill and profit maths (property-based), units, permissions |
-| `apps/server` | 170 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
-| `apps/web/e2e` | 109 | The real web app in Chromium at phone size, against the real API and a throwaway database |
+| `packages/core` | 495 | Voice parser (incl. a corpus of shop sentences, Devanagari), money, bill, profit and trend maths (property-based), units, permissions |
+| `apps/server` | 182 | Every API endpoint, permissions, cross-shop isolation (row-level security), append-only history, login and PIN security |
+| `apps/web/e2e` | 115 | The real web app in Chromium at phone size, against the real API and a throwaway database |
 
 The browser tests drive the app like a shopkeeper: OTP login and PIN, billing by typing and by voice (a fake microphone, Hinglish
 and Devanagari, list mode, "haan" by voice), cash / UPI / card / udhaar with credit limit and owner PIN, hold and resume, undo,
 khata payments and opening udhaar, items and pack sizes, Ready list import, stock counts and damage, wholesaler bills read by AI,
 returns and voids, staff permissions, reports, profit per item with the price its margin suggests, filling in missing purchase
-prices, app lock, CSV export, and that a double tap never saves anything twice.
+prices, the day / week / month breakdown, app lock, CSV export, and that a double tap never saves anything twice.
 AI answers are scripted, so no key is needed. Security checks: HTML in names never runs, login tokens are not readable by page
 scripts, and the Content-Security-Policy blocks outside scripts.
 

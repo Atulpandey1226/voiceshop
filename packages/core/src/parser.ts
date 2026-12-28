@@ -5,6 +5,7 @@ import { normalise, squash } from './normalize';
 import { isNumberWord, readNumber } from './numbers';
 import { CONTAINERS } from './vocabulary';
 import { parseManage, type Screen, type StockGroup } from './manage';
+import type { TrendGroup } from './trend';
 
 export type SpokenUnit = 'kg' | 'g' | 'l' | 'ml' | 'pcs' | 'dozen' | 'peti' | 'bora' | 'box' | 'packet';
 
@@ -52,6 +53,7 @@ export type Command =
   | { intent: 'ITEM_PROFIT'; item: string }
   | { intent: 'PROFIT_TOP'; period: Period }
   | { intent: 'MISSING_COST' }
+  | { intent: 'TREND'; group: TrendGroup }
   | { intent: 'PRICE_SUGGEST'; item: string }
   | { intent: 'SET_LOW'; item: string; qty: QtySpec }
   | { intent: 'SET_COST'; item: string; pricePaise: number; unit?: SpokenUnit }
@@ -95,7 +97,7 @@ export const INTENT_RISK: Record<Intent, 'none' | 'low' | 'medium' | 'high'> = {
   STOCK_IN: 'medium', STOCK_ADJUST: 'high', STOCK_COUNT: 'high', STOCK_CHECK: 'none', STOCK_UPDATE: 'none', ADD_ITEM: 'medium',
   PRICE_CHANGE: 'high', CREDIT_PAYMENT: 'high', CREDIT_BALANCE: 'none', EXPENSE: 'medium', REPORT: 'none',
   STOCK_REDUCE: 'high', STOCK_LIST: 'none', STOCK_VALUE: 'none', PRICE_ASK: 'none',
-  ITEM_PROFIT: 'none', PROFIT_TOP: 'none', MISSING_COST: 'none', PRICE_SUGGEST: 'none', SET_LOW: 'medium', SET_COST: 'high', RENAME_ITEM: 'high',
+  ITEM_PROFIT: 'none', PROFIT_TOP: 'none', MISSING_COST: 'none', PRICE_SUGGEST: 'none', TREND: 'none', SET_LOW: 'medium', SET_COST: 'high', RENAME_ITEM: 'high',
   REMOVE_ITEM: 'high', ITEM_OPEN: 'none', CUSTOMER_ADD: 'low', CUSTOMER_OPEN: 'none', TOP_DEBTORS: 'none', SUPPLIER_DUE: 'none',
   SUPPLIER_PAID: 'high', OPEN_SCREEN: 'none',
   TOP_ITEMS: 'none', REORDER: 'none', CONFIRM: 'none', DENY: 'none', UNDO: 'medium', HELP: 'none', UNKNOWN: 'none',

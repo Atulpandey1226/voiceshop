@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { clampMargin, impliedCost, profitOf, schemas, sellingAtLoss, suggestedPrice } from '@voiceshop/core';
+import { changeBp, clampMargin, impliedCost, profitOf, schemas, sellingAtLoss, suggestedPrice } from '@voiceshop/core';
 import { authenticate, inShop, parse, type Services } from '../context';
 import { uuidv7 } from '../lib/crypto';
 import { AppError, E } from '../lib/errors';
@@ -35,6 +35,48 @@ export function periodRange(p: z.infer<typeof schemas.ReportQuery>, now: Date): 
       return { from, to };
     }
   }
+}
+
+/** One day, week or month of the shop's own figures. Cost fields are absent for anyone without `cost.view`. */
+interface TrendBucket {
+  bucket: string;
+  bills: number;
+  net_sales_paise: number;
+  returns_paise: number;
+  discounts_paise: number;
+  expenses_paise: number;
+  average_bill_paise: number;
+  sales_with_cost_paise?: number;
+  cost_of_goods_paise?: number;
+  /** what was earned less what was spent, as the period report's estimated_profit */
+  profit_paise?: number;
+  /** before expenses */
+  gross_profit_paise?: number;
+  margin_bp?: number | null;
+  items_without_cost?: number;
+  sales_change_bp?: number | null;
+  profit_change_bp?: number | null;
+}
+
+/** How many buckets to show when none is asked for: about three months of each. */
+const TREND_COUNT = { day: 14, week: 8, month: 6 } as const;
+
+/**
+ * The last `count` whole IST days, weeks (Monday start) or months, oldest first, with the UTC range
+ * that covers them. The keys are generated here rather than read off the rows, so a day with no sales
+ * is still a bucket with zero in it instead of a gap in the chart.
+ */
+export function trendBuckets(group: 'day' | 'week' | 'month', count: number, now: Date): { from: Date; to: Date; keys: string[] } {
+  const ist = new Date(now.getTime() + IST_MS);
+  const y = ist.getUTCFullYear(), m = ist.getUTCMonth(), d = ist.getUTCDate();
+  const utc = (yy: number, mm: number, dd: number) => new Date(Date.UTC(yy, mm, dd) - IST_MS);
+  const key = (yy: number, mm: number, dd: number) => new Date(Date.UTC(yy, mm, dd)).toISOString().slice(0, 10);
+  const dow = (ist.getUTCDay() + 6) % 7; // Monday = 0
+  const at = (i: number): [number, number, number] =>
+    group === 'day' ? [y, m, d - i] : group === 'week' ? [y, m, d - dow - i * 7] : [y, m - i, 1];
+  const keys: string[] = [];
+  for (let i = count - 1; i >= 0; i--) keys.push(key(...at(i)));
+  return { from: utc(...at(count - 1)), to: utc(y, m, d + 1), keys };
 }
 
 function csvCell(v: unknown): string {
@@ -156,6 +198,105 @@ export default async function reportRoutes(app: FastifyInstance, svc: Services) 
     });
   });
 
+  /**
+   * The same shop, day by day, week by week or month by month: how much was sold, what it earned, and
+   * how each bucket compares with the one before it. Profit needs `cost.view`, like every other cost figure;
+   * without it the buckets still show sales and bills.
+   */
+  app.get('/reports/trend', async (req) => {
+    const q = parse(schemas.TrendQuery, req.query);
+    return inShop(svc, req, async (ctx) => {
+      if (!ctx.can('report.full')) throw E.forbidden();
+      const count = q.count ?? TREND_COUNT[q.group];
+      const { from, to, keys } = trendBuckets(q.group, count, svc.now());
+      const showCost = ctx.can('cost.view');
+      const bucket = (col: string) => `to_char(date_trunc($3, ${col} at time zone 'Asia/Kolkata'), 'YYYY-MM-DD')`;
+      const args = [from, to, q.group];
+      const [sales, cost, exp] = await Promise.all([
+        ctx.db.query(
+          `select ${bucket('b.completed_at')} as bucket,
+                  count(*) filter (where b.doc <> 'credit_note')::int as bills,
+                  coalesce(sum(b.total_paise), 0) as net_sales,
+                  coalesce(-sum(b.total_paise) filter (where b.doc = 'credit_note'), 0) as returns,
+                  coalesce(sum(b.discount_paise), 0) as discounts
+             from bills b
+            where b.status = 'completed' and b.completed_at >= $1 and b.completed_at < $2
+            group by 1`,
+          args,
+        ),
+        showCost
+          ? ctx.db.query(
+              `select ${bucket('b.completed_at')} as bucket,
+                      coalesce(sum(l.net_paise) filter (where l.unit_cost_paise is not null), 0) as sales_with_cost,
+                      coalesce(sum(round(l.qty_milli * l.unit_cost_paise / 1000.0)) filter (where l.unit_cost_paise is not null), 0) as cost,
+                      count(distinct l.item_id) filter (where l.unit_cost_paise is null)::int as items_without_cost
+                 from bill_lines l join bills b on b.id = l.bill_id
+                where b.status = 'completed' and b.completed_at >= $1 and b.completed_at < $2
+                group by 1`,
+              args,
+            )
+          : Promise.resolve({ rows: [] as any[] }),
+        ctx.db.query(
+          `select ${bucket('occurred_at')} as bucket, coalesce(sum(amount_paise), 0) as amount
+             from expenses where occurred_at >= $1 and occurred_at < $2 group by 1`,
+          args,
+        ),
+      ]);
+      const by = <T>(rows: T[]) => new Map(rows.map((r) => [(r as { bucket: string }).bucket, r]));
+      const s2 = by(sales.rows), c2 = by(cost.rows), e2 = by(exp.rows);
+      const buckets: TrendBucket[] = keys.map((k) => {
+        const b = s2.get(k), c = c2.get(k), e = e2.get(k);
+        const netSales = Number(b?.net_sales ?? 0);
+        const expenses = Number(e?.amount ?? 0);
+        const row: TrendBucket = {
+          bucket: k,
+          bills: b?.bills ?? 0,
+          net_sales_paise: netSales,
+          returns_paise: Number(b?.returns ?? 0),
+          discounts_paise: Number(b?.discounts ?? 0),
+          expenses_paise: expenses,
+          average_bill_paise: b?.bills ? Math.round(netSales / b.bills) : 0,
+        };
+        if (showCost) {
+          const sold = Number(c?.sales_with_cost ?? 0);
+          const cogs = Number(c?.cost ?? 0);
+          const { profit_paise, margin_bp } = profitOf(sold, cogs);
+          row.sales_with_cost_paise = sold;
+          row.cost_of_goods_paise = cogs;
+          // the same figure the period report calls estimated_profit: what was earned, less what was spent
+          row.profit_paise = profit_paise - expenses;
+          row.gross_profit_paise = profit_paise;
+          row.margin_bp = margin_bp;
+          row.items_without_cost = c?.items_without_cost ?? 0;
+        }
+        return row;
+      });
+      // Each bucket against the one before it. The first has nothing to compare against, so it stays null.
+      const change = (pick: (r: TrendBucket) => number) =>
+        buckets.map((r, i) => (i === 0 ? null : changeBp(pick(r), pick(buckets[i - 1]!))));
+      const salesChange = change((r) => r.net_sales_paise);
+      const profitChange = showCost ? change((r) => r.profit_paise ?? 0) : buckets.map(() => null);
+      const rows: TrendBucket[] = buckets.map((r, i) => ({ ...r, sales_change_bp: salesChange[i], ...(showCost ? { profit_change_bp: profitChange[i] } : {}) }));
+      const totals = {
+        bills: rows.reduce((t, r) => t + r.bills, 0),
+        net_sales_paise: rows.reduce((t, r) => t + r.net_sales_paise, 0),
+        expenses_paise: rows.reduce((t, r) => t + r.expenses_paise, 0),
+        ...(showCost ? { profit_paise: rows.reduce((t, r) => t + (r.profit_paise ?? 0), 0) } : {}),
+      };
+      const best = rows.filter((r) => r.bills > 0).reduce<TrendBucket | null>((a, r) => (!a || r.net_sales_paise > a.net_sales_paise ? r : a), null);
+      return {
+        group: q.group, from, to, count,
+        /** the bucket in progress: shorter than the rest, so it is not a fair comparison */
+        current_bucket: keys[keys.length - 1],
+        buckets: rows,
+        totals,
+        average_per_bucket_paise: rows.length ? Math.round(totals.net_sales_paise / rows.length) : 0,
+        best_bucket: best ? { bucket: best.bucket, net_sales_paise: best.net_sales_paise } : null,
+        shows_cost: showCost,
+      };
+    });
+  });
+
   app.get('/reports/summary', async (req) => {
     const q = parse(schemas.ReportQuery, req.query);
     return inShop(svc, req, async (ctx) => {
@@ -175,7 +316,7 @@ export default async function reportRoutes(app: FastifyInstance, svc: Services) 
         if (q.period !== 'today') throw E.forbidden('You can only see today’s bill count.');
         return { period: q.period, from, to, bills: b.bills };
       }
-      const [pay, voids, items, hours, days, exp, udh, lowStock, staff, lineDisc] = await Promise.all([
+      const [pay, voids, items, hours, exp, udh, lowStock, staff, lineDisc] = await Promise.all([
         ctx.db.query(
           `select p.mode, p.status, sum(p.amount_paise) as amount from payments p join bills b on b.id = p.bill_id
             where b.completed_at >= $1 and b.completed_at < $2 and b.status = 'completed' and p.direction = 'in' group by p.mode, p.status`,
@@ -194,11 +335,6 @@ export default async function reportRoutes(app: FastifyInstance, svc: Services) 
           `select extract(hour from completed_at at time zone 'Asia/Kolkata')::int as hour, extract(isodow from completed_at at time zone 'Asia/Kolkata')::int as dow,
                   count(*)::int as bills, sum(total_paise) as sales
              from bills where completed_at >= $1 and completed_at < $2 and status = 'completed' and doc <> 'credit_note' group by 1, 2`,
-          [from, to],
-        ),
-        ctx.db.query(
-          `select to_char(completed_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day, count(*) filter (where doc <> 'credit_note')::int as bills, sum(total_paise) as sales
-             from bills where completed_at >= $1 and completed_at < $2 and status = 'completed' group by 1 order by 1`,
           [from, to],
         ),
         ctx.db.query(`select category, sum(amount_paise) as amount from expenses where occurred_at >= $1 and occurred_at < $2 group by category`, [from, to]),
@@ -244,8 +380,6 @@ export default async function reportRoutes(app: FastifyInstance, svc: Services) 
         byHour[r.hour]!.bills += r.bills; byHour[r.hour]!.sales_paise += Number(r.sales);
         byDow[r.dow - 1]!.bills += r.bills; byDow[r.dow - 1]!.sales_paise += Number(r.sales);
       }
-      const dayRows = days.rows.map((r) => ({ day: r.day, bills: r.bills, sales_paise: Number(r.sales) }));
-      const best = dayRows.reduce<null | (typeof dayRows)[number]>((a, r) => (!a || r.sales_paise > a.sales_paise ? r : a), null);
       return {
         period: q.period, from, to,
         bills: b.bills,
@@ -274,8 +408,6 @@ export default async function reportRoutes(app: FastifyInstance, svc: Services) 
         top_by_qty: [...itemRows].sort((a, z) => z.qty_milli - a.qty_milli).slice(0, 10).map(({ cost_paise, cost_unknown, ...r }) => r),
         by_hour: byHour,
         by_weekday: byDow,
-        by_day: dayRows,
-        best_day: best,
         expenses_by_category: exp.rows.map((r) => ({ category: r.category, amount_paise: Number(r.amount) })),
         expenses_paise: expenses,
         udhaar_outstanding_paise: Number(udh.rows[0].outstanding),

@@ -5,6 +5,7 @@ import { cleanName, parseCommand, parseItemPhrases, periodOf, unitOf, type Comma
 import { normalise } from './normalize';
 import { joinHeard, splitRunOn } from './spoken-list';
 import type { CatalogueEntry } from './match';
+import type { TrendGroup } from './trend';
 
 export type Screen = 'bill' | 'items' | 'khata' | 'stock' | 'wholesalers' | 'reports' | 'more';
 /** Same groups as GET /stock/update. */
@@ -49,6 +50,8 @@ const RE = {
   itemProfit: new RegExp(`^(.+?) (?:mein|me|pe|par|per|k[aie]) (?:kitn[aie] |kya |kaisa )?${PROFIT}(?: (?:kitn[aie]|kya|hai|hota|milta|hua|hoga|batao|bata do|bata|per|par|pe))*$`),
   profitTop: new RegExp(`\\bsabse (?:zyada|jyada|adhik|achha|achcha) ${PROFIT}\\b|${PROFIT}\\b[^.]*\\bsabse (?:zyada|jyada|adhik)\\b|\\bkis (?:cheez |item |saman |maal )?(?:mein|me|pe|par) (?:sabse |zyada |jyada )*${PROFIT}\\b`),
   missingCost: new RegExp(`${COST}(?: k[aie])? ${RATE}|${RATE}[^.]*${COST}`),
+  /** "hafte ke hisaab se" asks for a week-by-week breakdown; "is hafte ka hisaab" asks for one week's total */
+  trend: /\b(din|roz|rozana|daily|hafte|hafta|weekly|mahine|mahina|monthly)\s+ke hisaab se\b|\b(daily|weekly|monthly|rozana)\s+(?:report|hisaab|analysis)\b/,
   /** a whole-shop question, so the name in front of it is a period, not an item */
   notAnItem: /^(?:aaj|kal|is|us|parso|pichhle|pichhla|pichhli|pichle|dukaan|dukan|poora|pura|sab|sabka|sab ka|kul|total|saal|hafte|hafta|mahine|mahina|month|week|year|galla|bikri|sale|sales|dhanda)\b/,
 };
@@ -113,6 +116,13 @@ export function parseManage(t: string): Command | null {
   if (limit) {
     const items = parseItemPhrases(limit);
     if (items.length === 1 && items[0]!.qty.milli !== undefined) return { intent: 'SET_LOW', item: items[0]!.query, qty: items[0]!.qty };
+  }
+
+  // ---- day / week / month breakdown ----
+  if ((m = RE.trend.exec(t))) {
+    const w = (m[1] ?? m[2])!;
+    const group: TrendGroup = /^(?:din|roz|rozana|daily)$/.test(w) ? 'day' : /^(?:hafte|hafta|weekly)$/.test(w) ? 'week' : 'month';
+    return { intent: 'TREND', group };
   }
 
   // ---- profit ----

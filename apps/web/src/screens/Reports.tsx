@@ -4,6 +4,7 @@ import { Chat, type ChatMessage } from '../Chat';
 import type { Me } from '../App';
 import { Button, ErrorText, qtyText, rs, useAsync, WhatsAppButton } from '../ui';
 import Profit from './Profit';
+import Trend from './Trend';
 
 const PERIODS: Array<[string, string]> = [['today', 'Aaj'], ['yesterday', 'Kal'], ['7d', '7 din'], ['this_month', 'Is mahine'], ['last_month', 'Pichhla mahina'], ['fy', 'Saal']];
 
@@ -50,12 +51,7 @@ export default function Reports({ me }: { me: Me }) {
           <h3>Sabse zyada bika</h3>
           {d.top_by_value.map((i: any) => <div className="line" key={i.item_id}><span>{i.name} · {qtyText(i.qty_milli, i.unit)}</span><span>{rs(i.sales_paise)}</span></div>)}
           {me.current_shop!.permissions.includes('cost.view') && <Profit me={me} period={period} />}
-          {d.by_day.length > 1 && (
-            <>
-              <h3>Din ke hisaab se</h3>
-              <Bars rows={d.by_day.map((x: any) => ({ label: x.day.slice(5), value: x.sales_paise }))} best={d.best_day?.day.slice(5)} />
-            </>
-          )}
+          <Trend me={me} />
           <h3>Ghante ke hisaab se</h3>
           <Bars rows={d.by_hour.filter((h: any) => h.hour >= 6 && h.hour <= 23).map((h: any) => ({ label: String(h.hour), value: h.sales_paise }))} />
           {d.staff.length > 1 && (

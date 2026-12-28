@@ -316,6 +316,12 @@ export const ReportQuery = z.strictObject({
   to: z.iso.date().optional(),
 });
 
+/** Sales and profit broken down by day, week or month, newest bucket last. */
+export const TrendQuery = z.strictObject({
+  group: z.enum(['day', 'week', 'month']).default('day'),
+  count: z.coerce.number().int().min(2).max(60).optional(),
+});
+
 export const ListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   before: z.iso.datetime({ offset: true }).optional(),

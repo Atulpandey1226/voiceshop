@@ -58,6 +58,7 @@ Nothing is guessed silently when it matters:
 | `atta mein kitna munafa hai` · `maggi ka margin kya hai` | Profit on one item at today's prices (needs `cost.view`) |
 | `atta ka rate kya rakhun` · `maggi kitne ka bechun` | What to charge: purchase price + the shop's margin. It never lowers a price that already earns more |
 | `sabse zyada munafa kis mein hai` | The items that earned most in the period |
+| `din ke hisaab se dikhao` · `hafte ke hisaab se` · `monthly report` | Day-by-day, week-by-week or month-by-month: sales, profit, and each against the one before. `is hafte kitna bika` still means that one week's total |
 | `kiska kharid daam nahi likha hai` | The items whose purchase price is still missing |
 
 List mode can be switched off on the billing screen; then every phrase is added as soon as it is heard.

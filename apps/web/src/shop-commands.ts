@@ -1,7 +1,8 @@
 // What a spoken command about the shop (stock, items, khata, wholesalers, reports) does. Used by the Bill and the Stock mic.
 // Nothing is saved here directly: a change comes back as `confirm`, and the screen runs it after the shopkeeper agrees.
 import {
-  costPerBaseUnit, marginText, matchCustomer, matchItem, profitOf, resolveQty, sellingAtLoss, suggestedPrice, unitLooksMissing,
+  bucketLabel, changeSpoken, costPerBaseUnit, groupName, groupOf, marginText, matchCustomer, matchItem, profitOf, resolveQty,
+  sellingAtLoss, suggestedPrice, unitLooksMissing,
   type CatalogueEntry, type Command, type ItemPhrase, type Permission, type QtyResult, type Screen, type StockGroup,
 } from '@voiceshop/core';
 import { api, newId } from './api';
@@ -185,6 +186,28 @@ async function plan(c: Command, s: ShopData): Promise<Reply | null> {
       need('cost.view');
       return { say: it.cost_paise ? `${it.name} ka kharid daam ${rs(it.cost_paise)} ka ek ${per(it)}.` : `${it.name} ka kharid daam nahi likha hai.` };
     }
+    // ---------- day / week / month ----------
+    case 'TREND': {
+      if (!s.shop.permissions.includes('report.full')) return { say: `Aaj ${(await api('GET', '/reports/summary?period=today')).bills} bill.` };
+      const r = await api<{
+        count: number; current_bucket: string; shows_cost: boolean;
+        buckets: Array<{ bucket: string; bills: number; net_sales_paise: number; profit_paise?: number; sales_change_bp: number | null }>;
+        totals: { bills: number; net_sales_paise: number; profit_paise?: number };
+        average_per_bucket_paise: number;
+        best_bucket: { bucket: string; net_sales_paise: number } | null;
+      }>('GET', `/reports/trend?group=${c.group}`);
+      const one = groupOf[c.group];
+      if (!r.totals.bills) return { say: `Pichhle ${r.count} ${one} mein koi bikri nahi hui.` };
+      const earned = r.totals.profit_paise !== undefined ? ` Munafa ${rs(r.totals.profit_paise)}.` : '';
+      // the bucket in progress is not a whole one, so the comparison uses the last complete pair
+      const whole = r.buckets.filter((b) => b.bucket !== r.current_bucket);
+      const last = whole[whole.length - 1];
+      const moved = last ? changeSpoken(last.sales_change_bp) : null;
+      const against = last && moved ? ` Pichhla poora ${groupName[c.group]} (${bucketLabel(last.bucket, c.group)}) ${rs(last.net_sales_paise)}, usse pehle se ${moved}.` : '';
+      const best = r.best_bucket ? ` Sabse achha ${one}: ${bucketLabel(r.best_bucket.bucket, c.group)}, ${rs(r.best_bucket.net_sales_paise)}.` : '';
+      return { say: `Pichhle ${r.count} ${one} mein ${rs(r.totals.net_sales_paise)} ki bikri, ek ${one} ka average ${rs(r.average_per_bucket_paise)}.${earned}${against}${best}` };
+    }
+
     // ---------- profit ----------
     case 'ITEM_PROFIT': {
       need('cost.view');
