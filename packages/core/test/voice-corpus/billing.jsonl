@@ -49,3 +49,28 @@
 {"id":"bl-0049","lang":"hinglish","text":"kaish","intent":"PAY_CASH"}
 {"id":"bl-0050","lang":"en","text":"what's the total","intent":"TOTAL"}
 {"id":"bl-0051","lang":"en","text":"remove surf","intent":"REMOVE_LINE","item":"surf-1kg"}
+{"id":"bl-0052","lang":"hinglish","text":"ek kilo cheeni aur do maggi","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":1000},{"item":"maggi","qty_milli":2000}]}
+{"id":"bl-0053","lang":"hinglish","text":"dhai kilo atta","intent":"ADD_TO_BILL","lines":[{"item":"atta-loose","qty_milli":2500}]}
+{"id":"bl-0054","lang":"hinglish","text":"paune ek kilo jeera","intent":"ADD_TO_BILL","lines":[{"item":"jeera","qty_milli":750}]}
+{"id":"bl-0055","lang":"hinglish","text":"sawa do kilo chawal","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":2250}]}
+{"id":"bl-0056","lang":"hinglish","text":"pachas rupaye ka doodh","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":758}]}
+{"id":"bl-0057","lang":"hinglish","text":"sau rupaye ki cheeni","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":2174}]}
+{"id":"bl-0058","lang":"hinglish","text":"do peti paani","intent":"ADD_TO_BILL","lines":[{"item":"paani","qty_milli":24000}]}
+{"id":"bl-0059","lang":"hinglish","text":"aadha dozen anda","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":6000}]}
+{"id":"bl-0060","lang":"hinglish","text":"ek bora chawal aur paanch kilo atta","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":25000},{"item":"atta-loose","qty_milli":5000}]}
+{"id":"bl-0061","lang":"hinglish","text":"teen packet maggi do sabun","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":3000},{"item":"sabun","qty_milli":2000}]}
+{"id":"bl-0062","lang":"hinglish","text":"do kilo tamatar ek kilo pyaz aadha kilo adrak","intent":"ADD_TO_BILL","lines":[{"item":"tamatar","qty_milli":2000},{"item":"pyaz","qty_milli":1000},{"item":"adrak","qty_milli":500}]}
+{"id":"bl-0063","lang":"hi","text":"एक किलो चीनी और दो मैगी","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":1000},{"item":"maggi","qty_milli":2000}]}
+{"id":"bl-0064","lang":"hi","text":"ढाई किलो आटा","intent":"ADD_TO_BILL","lines":[{"item":"atta-loose","qty_milli":2500}]}
+{"id":"bl-0065","lang":"hi","text":"पौने एक किलो जीरा","intent":"ADD_TO_BILL","lines":[{"item":"jeera","qty_milli":750}]}
+{"id":"bl-0066","lang":"hi","text":"सवा दो किलो चावल","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":2250}]}
+{"id":"bl-0067","lang":"hi","text":"पचास रुपये का दूध","intent":"ADD_TO_BILL","lines":[{"item":"doodh","qty_milli":758}]}
+{"id":"bl-0068","lang":"hi","text":"सौ रुपये की चीनी","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":2174}]}
+{"id":"bl-0069","lang":"hi","text":"दो पेटी पानी","intent":"ADD_TO_BILL","lines":[{"item":"paani","qty_milli":24000}]}
+{"id":"bl-0070","lang":"hi","text":"आधा दर्जन अंडा","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":6000}]}
+{"id":"bl-0071","lang":"hi","text":"तीन पैकेट मैगी दो साबुन","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":3000},{"item":"sabun","qty_milli":2000}]}
+{"id":"bl-0072","lang":"hi","text":"बीस रुपये के चिप्स","intent":"ADD_TO_BILL","lines":[{"item":"chips","qty_milli":2000}]}
+{"id":"bl-0073","lang":"en","text":"two kg sugar and one milk","intent":"ADD_TO_BILL","lines":[{"item":"cheeni","qty_milli":2000},{"item":"doodh","qty_milli":1000}]}
+{"id":"bl-0074","lang":"en","text":"half kg rice","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":500}]}
+{"id":"bl-0075","lang":"en","text":"add three maggi","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":3000}]}
+{"id":"bl-0076","lang":"en","text":"one dozen eggs","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":12000}]}

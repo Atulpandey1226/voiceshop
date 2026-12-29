@@ -13,7 +13,7 @@ export type StockGroup = 'out_of_stock' | 'finishing_soon' | 'below_low_level' |
 
 const SCREENS: Record<string, Screen> = {
   stock: 'stock', maal: 'stock', khata: 'khata', khaata: 'khata', khaate: 'khata', khate: 'khata', udhaar: 'khata', customer: 'khata',
-  saman: 'items', item: 'items', items: 'items', hisaab: 'reports', report: 'reports', reports: 'reports', billing: 'bill',
+  saman: 'items', 'saman ki list': 'items', item: 'items', items: 'items', 'item ki list': 'items', hisaab: 'reports', report: 'reports', reports: 'reports', billing: 'bill',
   wholesaler: 'wholesalers', 'wholesaler ka bill': 'wholesalers', 'wholesaler ke bill': 'wholesalers', more: 'more', settings: 'more', setting: 'more',
 };
 
@@ -23,14 +23,14 @@ const COST = '(?:kharid|khareed|kharida|cost|purchase)';
 const DROP = '(?:hatao|hata do|hata|delete karo|delete|remove karo|remove|mita do|mitao|band karo|nikalo|nikal do)';
 const PROFIT = '(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|bachat|margin)';
 const CHARGE = /\b(?:rakhu|rakhun|rakhoon|rakhe|rakhein|bechu|bechun|bechoon|bechein|lagau|lagaun|lagaaun)\b|\b(?:rakhna|bechna|lagana) chahiye\b/;
-const WHO = /\b(?:kya|kaun|kaunsa|kaunse|kaunsi|konsa|konse|kis|kiska|kitne)\b/;
+const WHO = /\b(?:kya|kaun|kaunsa|kaunse|kaunsi|konsa|konse|kis|kiska|kin|kinka|kitne)\b/;
 const LESS = /\b(?:kam karo|kam kar|kam|ghatao|ghata do|ghata|minus|nikalo|nikal do|nikal|hatao|hata do|hata)\b/;
 
 const RE = {
   goTo: /^(.+?)(?: (?:screen|page|tab))?(?: (?:par|pe|mein))? (?:jao|chalo|le chalo)$/,
   open: new RegExp(`^(.+?)(?: (?:screen|page|tab))? ${OPEN}$`),
   openEnglish: /^open (.+)$/,
-  customerAdd: /\b(?:naya|nayi|new) (?:customer|khata|khaata)\b|^customer .+ (?:jodo|add karo|banao)$/,
+  customerAdd: /\b(?:naya|nayi|new) (?:customer|khata|khaata)\b|^customer .+ (?:jodo|jod do|add karo|banao|bana do|likho|likh do)$/,
   customerOpen: new RegExp(`^(.+?) k[aie] (?:khata|khaata|khaate|khate|hisaab|udhaar) ${OPEN}$`),
   itemHistory: /^(.+?) k[aie] (?:purana hisaab|history)(?: .*)?$/,
   notAPerson: /^(?:aaj|kal|is|pichhle|pichhla|dukaan|stock|poora|pura|sab|maal|wholesaler|hafte|mahine)\b/,
@@ -51,7 +51,7 @@ const RE = {
   profitTop: new RegExp(`\\bsabse (?:zyada|jyada|adhik|achha|achcha) ${PROFIT}\\b|${PROFIT}\\b[^.]*\\bsabse (?:zyada|jyada|adhik)\\b|\\bkis (?:cheez |item |saman |maal )?(?:mein|me|pe|par) (?:sabse |zyada |jyada )*${PROFIT}\\b`),
   missingCost: new RegExp(`${COST}(?: k[aie])? ${RATE}|${RATE}[^.]*${COST}`),
   /** "hafte ke hisaab se" asks for a week-by-week breakdown; "is hafte ka hisaab" asks for one week's total */
-  trend: /\b(din|roz|rozana|daily|hafte|hafta|weekly|mahine|mahina|monthly)\s+ke hisaab se\b|\b(daily|weekly|monthly|rozana)\s+(?:report|hisaab|analysis)\b/,
+  trend: /\b(din|roz|rozana|daily|hafte|hafta|weekly|mahine|mahina|monthly)\s+ke hisaab se\b|\b(daily|weekly|monthly|rozana|roz)\s+(?:k[aie] )?(?:report|hisaab|analysis)\b/,
   /** a whole-shop question, so the name in front of it is a period, not an item */
   notAnItem: /^(?:aaj|kal|is|us|parso|pichhle|pichhla|pichhli|pichle|dukaan|dukan|poora|pura|sab|sabka|sab ka|kul|total|saal|hafte|hafta|mahine|mahina|month|week|year|galla|bikri|sale|sales|dhanda)\b/,
 };

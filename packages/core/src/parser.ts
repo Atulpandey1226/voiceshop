@@ -296,7 +296,7 @@ const RE = {
   card: /\b(card|kard)\b/,
   stockCheck: /\bkitn[aie] (?!.*\b(?:bika|hua|udhaar|udhar|baaki|baki)\b).*\bbach[aie]\b|\b(kitna bacha|kitne bache|kitna hai stock|stock kitna|kitna stock|kitni bachi|how much .* left|how many .* left|bacha hai|bache hai|bachi hai)\b/,
   // "cheeni kitni hai", "cheeni ka stock", "cheeni hai kya". "Sharma ji ka kitna hai" is udhaar, "ka rate kitna hai" a price.
-  stockAsk: /^(?!.*\b(?:rate|bhav|daam|dam|price|total|bill|baaki|baki|udhaar|udhar|khaate|khata|ji|bhai|aunty|hua|hue|bika|bikri|kamaya|paisa|paise|aaya|aaj)\b)(?:(.+?)(?<! k[aie]) kitn[aie] (?:hai|hain|pada hai|padi hai)|kitn[aie] (.+?) (?:hai|hain)|(.+?) k[aie] stock(?: batao| dikhao| hai| kya hai)?|(.+?) hai kya)$/,
+  stockAsk: /^(?!.*\b(?:rate|bhav|daam|dam|price|total|bill|baaki|baki|udhaar|udhar|khaate|khata|ji|bhai|aunty|hua|hue|bika|bikri|kamaya|paisa|paise|aaya|aaj)\b)(?:(.+?)(?<! k[aie]) kitn[aie] (?:hai|hain|pada hai|padi hai)|kitn[aie] (.+?) (?:hai|hain)|(.+?) k[aie] stock(?: batao| dikhao| hai| kya hai)?|(.+?) hai kya)(?: dukaan mein| dukan mein| stock mein| abhi)?$/,
   // the shelf amount itself: "cheeni ki ginti 20 kilo", "cheeni ka stock 20 kilo karo"
   count: /\b(ginti|stock count)\b/,
   setStock: /^(.+?) k[aie] stock (.+?)(?: karo| kar| hai| set karo| likh do| likho)?$/,
@@ -306,8 +306,8 @@ const RE = {
   stockUpdate: /\b(stock update|stock report|stock ki report|stock batao|stock dikhao|aaj ka stock|poora stock|pura stock)\b/,
   reorder: /\b(kya mangwana|kya mangana|kya mangaana|reorder|what to order|order list|kya lana hai|kya khatam)\b/,
   topItems: /\b(sabse zyada|sabse jyada|sabse jada|best sell|top item|top selling|sabse adhik)\b/,
-  report: /\b(kitna bika|kitni bikri|bikri|sale|sales|munafa|munaafa|profit|faayda|fayda|kamai|kamaai|hisaab|hisab|galla|kitna kamaya|kitna aaya)\b/,
-  expense: /\b(bijli|light bill|electricity|kiraya|kiraaya|rent|salary|tankhwah|tankha|pagaar|chai|chaay|nashta|transport|bhada|bhaada|auto|tempo|repair|marammat|kharcha|kharch|expense)\b/,
+  report: /\b(kitna bika|kitni bikri|bikri|sale|sales|munafa|munaafa|profit|faayda|fayda|kamai|kamaai|hisaab|hisab|galla|kitna kamaya|kitna aaya|kitne bill|bill bane)\b/,
+  expense: /\b(bijli|light bill|electricity|kiraya|kiraaya|rent|salary|tankhwah|tankha|pagaar|mazdoori|majdoori|mazduri|chai|chaay|nashta|transport|bhada|bhaada|auto|tempo|petrol|diesel|repair|marammat|safai|safaai|internet|wifi|recharge|kharcha|kharch|expense)\b/,
   // longer phrases first, so "maal aaya 10 kg cheeni" matches as a whole; Devanagari arrives as aayaa / aaee / aae
   priceWord: /^(rs|rupay|rupaye|rupaya|rupees?|ka|ki|ke|wala|wali|wale|vaala|vaalee|vaale)$/,
   stockIn: /\b(maal aaya|maal aayaa|maal aaye|maal aaee|maal aaya hai|maal aya|stock aaya|stock aayaa|aa gaya|aa gaye|aa gayi|aa gayaa|aa gaee|aa gae|aagaya|aayi|aaya|aaye|aayaa|aaee|aae|aayee|ayi|aya|aye|aai|received|stock in|khareeda|kharida|khareedaa|kharidaa|purchase|bought)\b/,
@@ -320,6 +320,9 @@ const RE = {
   customPrice: /\b(lagao|laga do|lagado|at|ke bhav|ke rate|rate)\b/,
   priceChange: /\b(ka karo|ki karo|ke karo|price|daam|dam|rate badlo|bhav badlo|mrp)\b/,
   paidBy: /^(.+?)\s+(?:ne|has|paid)\b.*?\b(diye|diya|di|de gaye|de gaya|de gayi|jama|paid|bhej|bheje|lautaye)\b/,
+  /** the other way money coming in is said: "sharma ji se 200 mile". Goods, which name a unit, are not money. */
+  paidFrom: /^(.+?)\s+se\b.*?\b(?:mile|mila|mili|mil gaye|mil gaya|mil gayi)\b/,
+  goods: /\b(?:kg|g|l|ml|pcs|peti|bora|box|packet|dozen|thaili|bottle)\b/,
   balance: /^(.+?)\s+(?:ka|ki|ke|has|owes)?\s*(?:kitna|kitne|how much)\s*(?:baaki|baki|bakaya|udhaar|udhar|owe|due|hai|dena)/,
   /** "aaj ka munafa kitna hai" reads like a name + balance or an item + stock, but it asks about the shop's own takings */
   shopTakings: /\b(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|margin|bachat|bikri|kamai|kamaai|galla|dhanda)\b/,
@@ -355,6 +358,13 @@ function parseOne(t: string): Command[] {
   if (paid && amountIn(t) !== undefined && !RE.cash.test(paid[1]!)) {
     const name = cleanName(paid[1]!);
     const amt = amountIn(t.slice(paid[1]!.length));
+    if (name && amt) return [{ intent: 'CREDIT_PAYMENT', customer: name, amountPaise: amt }];
+  }
+  // the same money, said the other way round: "sharma ji se 200 mile"
+  const got = RE.paidFrom.exec(t);
+  if (got && !RE.goods.test(t) && !RE.cash.test(got[1]!)) {
+    const name = cleanName(got[1]!);
+    const amt = amountIn(t.slice(got[1]!.length));
     if (name && amt) return [{ intent: 'CREDIT_PAYMENT', customer: name, amountPaise: amt }];
   }
   const bal = RE.balance.exec(t);
@@ -415,11 +425,11 @@ function parseOne(t: string): Command[] {
       ? 'electricity'
       : /kiraya|kiraaya|rent/.test(t)
         ? 'rent'
-        : /salary|tankhwah|tankha|pagaar/.test(t)
+        : /salary|tankhwah|tankha|pagaar|mazdoori|majdoori|mazduri/.test(t)
           ? 'salary'
           : /chai|chaay|nashta/.test(t)
             ? 'tea_snacks'
-            : /transport|bhada|bhaada|auto|tempo/.test(t)
+            : /transport|bhada|bhaada|auto|tempo|petrol|diesel/.test(t)
               ? 'transport'
               : /repair|marammat/.test(t)
                 ? 'repair'

@@ -160,3 +160,28 @@
 {"id": "wd-0160", "lang": "hinglish", "text": "bijli ka bill 1500 payment kiya", "intent": "EXPENSE"}
 {"id": "wd-0161", "lang": "hinglish", "text": "500 ka note diya cash", "intent": "PAY_CASH"}
 {"id": "wd-0162", "lang": "hinglish", "text": "main kar se de dunga", "intent": "PAY_UPI"}
+{"id":"wd-0163","lang":"en","text":"remove maggi","intent":"REMOVE_LINE","item":"maggi"}
+{"id":"wd-0164","lang":"en","text":"what is the total","intent":"TOTAL"}
+{"id":"wd-0165","lang":"en","text":"cash payment","intent":"PAY_CASH"}
+{"id":"wd-0166","lang":"en","text":"how much sugar is left","intent":"STOCK_CHECK","item":"cheeni"}
+{"id":"wd-0167","lang":"en","text":"today's profit","intent":"REPORT","period":"today","metric":"profit"}
+{"id":"wd-0168","lang":"hinglish","text":"ek maggi wapas le lo","intent":"RETURN","lines":[{"item":"maggi","qty_milli":1000}]}
+{"id":"wd-0169","lang":"hinglish","text":"bill rok do","intent":"HOLD_BILL"}
+{"id":"wd-0170","lang":"hinglish","text":"ruka hua bill kholo","intent":"RESUME_BILL"}
+{"id":"wd-0171","lang":"hinglish","text":"maggi ki quantity do karo","intent":"SET_QTY","item":"maggi","qty_milli":2000}
+{"id":"wd-0172","lang":"hinglish","text":"cheeni teen kilo kar do","intent":"SET_QTY","item":"cheeni","qty_milli":3000}
+{"id":"wd-0173","lang":"hinglish","text":"total mein se 50 kam karo","intent":"DISCOUNT","amount_paise":5000}
+{"id":"wd-0174","lang":"hinglish","text":"10 percent discount do","intent":"DISCOUNT","percent_bp":1000}
+{"id":"wd-0175","lang":"hinglish","text":"aaj ka galla kitna hai","intent":"REPORT","period":"today","metric":"sales"}
+{"id":"wd-0176","lang":"hinglish","text":"is mahine kitni bikri hui","intent":"REPORT","period":"this_month","metric":"sales"}
+{"id":"wd-0177","lang":"hinglish","text":"pichhle hafte kitna bika","intent":"REPORT","period":"last_week","metric":"sales"}
+{"id":"wd-0178","lang":"hinglish","text":"saal bhar ka hisaab","intent":"REPORT","period":"fy","metric":"sales"}
+{"id":"wd-0179","lang":"hinglish","text":"aaj kitne bill bane","intent":"REPORT","period":"today","metric":"sales"}
+{"id":"wd-0180","lang":"hi","text":"कल कितनी बिक्री हुई","intent":"REPORT","period":"yesterday","metric":"sales"}
+{"id":"wd-0181","lang":"hi","text":"इस महीने का हिसाब","intent":"REPORT","period":"this_month","metric":"sales"}
+{"id":"wd-0182","lang":"hinglish","text":"mazdoori 300 rupaye","intent":"EXPENSE","amount_paise":30000,"category":"salary"}
+{"id":"wd-0183","lang":"hinglish","text":"petrol 200 ka","intent":"EXPENSE","amount_paise":20000,"category":"transport"}
+{"id":"wd-0184","lang":"hinglish","text":"dukaan ki safai 150","intent":"EXPENSE","amount_paise":15000,"category":"other"}
+{"id":"wd-0185","lang":"hinglish","text":"internet ka bill 800","intent":"EXPENSE","amount_paise":80000,"category":"other"}
+{"id":"wd-0186","lang":"hinglish","text":"transport kharcha 400","intent":"EXPENSE","amount_paise":40000,"category":"transport"}
+{"id":"wd-0187","lang":"hinglish","text":"staff ki salary 8000 di","intent":"EXPENSE","amount_paise":800000,"category":"salary"}

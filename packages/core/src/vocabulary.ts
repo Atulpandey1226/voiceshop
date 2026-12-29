@@ -36,6 +36,10 @@ export const HEARD_AS: Record<string, string> = {
   stock: 'स्टॉक स्टाक stok', update: 'अपडेट', report: 'रिपोर्ट', maal: 'माल', ginti: 'गिनती गिन्ती', count: 'काउंट',
   kharab: 'खराब ख़राब', toot: 'टूट', phoot: 'फूट', sad: 'सड़', chori: 'चोरी', expire: 'एक्सपायर एक्स्पायर', expiry: 'एक्सपायरी', damage: 'डैमेज',
   kharida: 'खरीदा ख़रीदा', chuhe: 'चूहे चूहा', wapas: 'वापस वापिस', return: 'रिटर्न', munafa: 'मुनाफा मुनाफ़ा', hisaab: 'हिसाब',
+  // ---- profit, and asking what to charge ----
+  fayda: 'फायदा फ़ायदा फाइदा', bachat: 'बचत', profit: 'प्रॉफिट प्रोफिट', margin: 'मार्जिन मारजिन', nuksan: 'नुकसान नुक़सान', hota: 'होता',
+  rakhna: 'रखना रखनी', bechna: 'बेचना', lagana: 'लगाना', chahiye: 'चाहिए चाहिये', roz: 'रोज़ रोज', rozana: 'रोजाना रोज़ाना',
+  daily: 'डेली', weekly: 'वीकली', monthly: 'मंथली', average: 'एवरेज औसत',
   // ---- running the shop: item settings, khata, wholesalers, screens ----
   item: 'आइटम आयटम', saman: 'सामान समान', naam: 'नाम', limit: 'लिमिट', alert: 'अलर्ट', kharid: 'खरीद ख़रीद', keemat: 'कीमत क़ीमत', bhav: 'भाव', ghatao: 'घटाओ घटाइए', ghata: 'घटा',
   customer: 'कस्टमर ग्राहक grahak', khata: 'खाता', wholesaler: 'होलसेलर थोकवाला व्होलसेलर holesaler wholesalers', supplier: 'सप्लायर', traders: 'ट्रेडर्स', trader: 'ट्रेडर', kholo: 'खोलो खोलिए', khol: 'खोल', open: 'ओपन', screen: 'स्क्रीन',
@@ -64,7 +68,7 @@ export const CONTAINERS =
  * the shopkeeper adding a name. Only true equivalents: a wrong pair bills the wrong item.
  */
 export const SAME_ITEM: string[] = [
-  'cheeni, chini, shakkar, sugar', 'chawal, chaval, rice', 'atta, aata, flour, gehun atta, wheat flour', 'gehun, wheat', 'maida, refined flour',
+  'cheeni, chini, shakkar, sugar', 'chawal, chaval, rice', 'atta, aata, aate, atte, flour, gehun atta, wheat flour', 'gehun, wheat', 'maida, refined flour',
   'besan, gram flour', 'suji, sooji, rava', 'poha, chiwda, chivda', 'sabudana, sago', 'murmura, murmure, puffed rice', 'dalia, broken wheat',
   'toor dal, arhar dal, tuvar dal, tur dal, arhar', 'moong dal, mung dal', 'urad dal, black gram', 'masoor dal, red lentil',
   'kabuli chana, chole, chhole', 'rajma, kidney beans', 'soyabean badi, soya badi, soya chunks, nutri',

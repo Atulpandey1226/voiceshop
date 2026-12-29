@@ -71,6 +71,46 @@
 {"id": "mg-0071", "lang": "hinglish", "text": "maggi hatao", "intent": "REMOVE_LINE", "item": "maggi"}
 {"id": "mg-0072", "lang": "hinglish", "text": "Sharma ji ka kitna baaki hai", "intent": "CREDIT_BALANCE", "customer": "sharma"}
 {"id": "mg-0073", "lang": "hinglish", "text": "naya item jodo haldiram bhujia 50 rupaye", "intent": "ADD_ITEM", "name": "haldiram bhujia", "price_paise": 5000}
+{"id": "mg-0074", "lang": "hinglish", "text": "cheeni ka stock kitna hai", "intent": "STOCK_CHECK", "item": "cheeni"}
+{"id": "mg-0075", "lang": "hinglish", "text": "kitna atta bacha hua hai", "intent": "STOCK_CHECK", "item": "atta-loose"}
+{"id": "mg-0076", "lang": "hinglish", "text": "tel kitna hai dukaan mein", "intent": "STOCK_CHECK", "item": "tel"}
+{"id": "mg-0077", "lang": "hinglish", "text": "maggi kitni hai stock mein", "intent": "STOCK_CHECK", "item": "maggi"}
+{"id": "mg-0078", "lang": "hi", "text": "माल कितना बचा है चीनी का", "intent": "STOCK_CHECK", "item": "cheeni"}
+{"id": "mg-0079", "lang": "hi", "text": "कितना आटा बचा हुआ है", "intent": "STOCK_CHECK", "item": "atta-loose"}
+{"id": "mg-0080", "lang": "hinglish", "text": "20 kilo cheeni aayi 42 rupaye kilo", "intent": "STOCK_IN", "lines": [{"item": "cheeni", "qty_milli": 20000, "unit_cost_paise": 4200}]}
+{"id": "mg-0081", "lang": "hinglish", "text": "ek bora chawal aaya 1500 ka", "intent": "STOCK_IN", "lines": [{"item": "chawal", "qty_milli": 25000}]}
+{"id": "mg-0082", "lang": "hinglish", "text": "do peti paani aaya", "intent": "STOCK_IN", "lines": [{"item": "paani", "qty_milli": 24000}]}
+{"id": "mg-0083", "lang": "hi", "text": "दस किलो आटा आया चालीस रुपये किलो", "intent": "STOCK_IN", "lines": [{"item": "atta-loose", "qty_milli": 10000, "unit_cost_paise": 4000}]}
+{"id": "mg-0084", "lang": "hinglish", "text": "cheeni ka kharid daam 42 rupaye kilo karo", "intent": "SET_COST", "item": "cheeni", "price_paise": 4200}
+{"id": "mg-0085", "lang": "hinglish", "text": "tel ka kharid rate 160 litre", "intent": "SET_COST", "item": "tel", "price_paise": 16000}
+{"id": "mg-0086", "lang": "hinglish", "text": "maggi ka purchase rate 11 rupaye", "intent": "SET_COST", "item": "maggi", "price_paise": 1100}
+{"id": "mg-0087", "lang": "hinglish", "text": "doodh ka naam full cream doodh rakho", "intent": "RENAME_ITEM", "item": "doodh", "name": "full cream doodh"}
+{"id": "mg-0088", "lang": "hi", "text": "चीनी का नाम देसी खांड रखो", "intent": "RENAME_ITEM", "item": "cheeni", "name": "desee khaand"}
+{"id": "mg-0089", "lang": "hinglish", "text": "chips ko saman se hata do", "intent": "REMOVE_ITEM", "item": "chips"}
+{"id": "mg-0090", "lang": "hinglish", "text": "item chips delete karo", "intent": "REMOVE_ITEM", "item": "chips"}
+{"id": "mg-0091", "lang": "hinglish", "text": "paneer ki limit aadha kilo karo", "intent": "SET_LOW", "item": "paneer", "qty_milli": 500}
+{"id": "mg-0092", "lang": "hinglish", "text": "maggi ki low limit 10 piece", "intent": "SET_LOW", "item": "maggi", "qty_milli": 10000}
+{"id": "mg-0093", "lang": "hinglish", "text": "jab doodh 5 litre se kam ho to batana", "intent": "SET_LOW", "item": "doodh", "qty_milli": 5000}
+{"id": "mg-0094", "lang": "hinglish", "text": "cheeni ki ginti 18 kilo hai", "intent": "STOCK_COUNT", "lines": [{"item": "cheeni", "qty_milli": 18000}]}
+{"id": "mg-0095", "lang": "hinglish", "text": "maggi ka stock 40 karo", "intent": "STOCK_COUNT", "lines": [{"item": "maggi", "qty_milli": 40000}]}
+{"id": "mg-0096", "lang": "hinglish", "text": "do kilo aloo sad gaya", "intent": "STOCK_ADJUST", "lines": [{"item": "aloo", "qty_milli": 2000}], "reason": "damage"}
+{"id": "mg-0097", "lang": "hinglish", "text": "teen maggi chori ho gayi", "intent": "STOCK_ADJUST", "lines": [{"item": "maggi", "qty_milli": 3000}], "reason": "theft"}
+{"id": "mg-0098", "lang": "hinglish", "text": "ek kilo cheeni ghar ke liye li", "intent": "STOCK_ADJUST", "lines": [{"item": "cheeni", "qty_milli": 1000}], "reason": "self_use"}
+{"id": "mg-0099", "lang": "hinglish", "text": "paanch anda toot gaye", "intent": "STOCK_ADJUST", "lines": [{"item": "anda", "qty_milli": 5000}], "reason": "damage"}
+{"id": "mg-0100", "lang": "hinglish", "text": "customer Ramesh ka number 9876543210 likho", "intent": "CUSTOMER_ADD", "name": "ramesh"}
+{"id": "mg-0101", "lang": "hinglish", "text": "customer Ramesh jod do", "intent": "CUSTOMER_ADD", "name": "ramesh"}
+{"id": "mg-0102", "lang": "hinglish", "text": "Gupta aunty ka khata dikhao", "intent": "CUSTOMER_OPEN", "customer": "gupta"}
+{"id": "mg-0103", "lang": "hinglish", "text": "Sharma ji se 200 mile", "intent": "CREDIT_PAYMENT", "customer": "sharma", "amount_paise": 20000}
+{"id": "mg-0104", "lang": "hinglish", "text": "Sharma ji se 500 mil gaye", "intent": "CREDIT_PAYMENT", "customer": "sharma", "amount_paise": 50000}
+{"id": "mg-0105", "lang": "hi", "text": "वर्मा जी से दो सौ मिले", "intent": "CREDIT_PAYMENT", "customer": "verma", "amount_paise": 20000}
+{"id": "mg-0106", "lang": "hinglish", "text": "Sharma ji ne pachas rupaye jama kiye", "intent": "CREDIT_PAYMENT", "customer": "sharma", "amount_paise": 5000}
+{"id": "mg-0107", "lang": "hinglish", "text": "gupta traders ko 2000 ka payment kiya", "intent": "SUPPLIER_PAID", "amount_paise": 200000}
+{"id": "mg-0108", "lang": "hinglish", "text": "kisko kitna paisa dena hai", "intent": "SUPPLIER_DUE"}
+{"id": "mg-0109", "lang": "hinglish", "text": "saman ki list kholo", "intent": "OPEN_SCREEN", "screen": "items"}
+{"id": "mg-0110", "lang": "hinglish", "text": "stock screen par jao", "intent": "OPEN_SCREEN", "screen": "stock"}
+{"id": "mg-0111", "lang": "hinglish", "text": "khata screen par chalo", "intent": "OPEN_SCREEN", "screen": "khata"}
+{"id": "mg-0112", "lang": "hinglish", "text": "settings kholo", "intent": "OPEN_SCREEN", "screen": "more"}
+{"id": "mg-0113", "lang": "hinglish", "text": "wholesaler ka bill kholo", "intent": "OPEN_SCREEN", "screen": "wholesalers"}
 {"id": "mg-9000", "lang": "hinglish", "text": "do kilo cheeni jodo", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
 {"id": "mg-9001", "lang": "hinglish", "text": "दो किलो चीनी जोड़ो", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
 {"id": "mg-9002", "lang": "hinglish", "text": "jodo", "intent": "TOTAL"}

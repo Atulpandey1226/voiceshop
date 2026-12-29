@@ -1,0 +1,47 @@
+{"id":"pf-0001","lang":"hinglish","text":"atta par kitna munafa hai","intent":"ITEM_PROFIT","item":"atta-loose"}
+{"id":"pf-0002","lang":"hinglish","text":"cheeni mein kitna fayda hai","intent":"ITEM_PROFIT","item":"cheeni"}
+{"id":"pf-0003","lang":"hinglish","text":"cheeni par kitna munafa hota hai","intent":"ITEM_PROFIT","item":"cheeni"}
+{"id":"pf-0004","lang":"hinglish","text":"doodh pe kya bachat hai","intent":"ITEM_PROFIT","item":"doodh"}
+{"id":"pf-0005","lang":"hinglish","text":"maggi par profit kitna","intent":"ITEM_PROFIT","item":"maggi"}
+{"id":"pf-0006","lang":"hinglish","text":"surf pe kitna munafa milta hai","intent":"ITEM_PROFIT","item":"surf-1kg"}
+{"id":"pf-0007","lang":"hinglish","text":"tel mein kitna margin hai","intent":"ITEM_PROFIT","item":"tel"}
+{"id":"pf-0008","lang":"hi","text":"दूध पर कितना मुनाफा है","intent":"ITEM_PROFIT","item":"doodh"}
+{"id":"pf-0009","lang":"hi","text":"तेल में कितना फायदा होता है","intent":"ITEM_PROFIT","item":"tel"}
+{"id":"pf-0010","lang":"hi","text":"आटे पर कितना मुनाफा है","intent":"ITEM_PROFIT","item":"atta-loose"}
+{"id":"pf-0011","lang":"hi","text":"मैगी पर कितना मुनाफा","intent":"ITEM_PROFIT","item":"maggi"}
+{"id":"pf-0012","lang":"hinglish","text":"sabse zyada munafa kis cheez mein hai","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0013","lang":"hinglish","text":"kis item mein sabse zyada profit hai","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0014","lang":"hinglish","text":"sabse zyada munafa kis par hai","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0015","lang":"hinglish","text":"is mahine sabse zyada munafa","intent":"PROFIT_TOP","period":"this_month"}
+{"id":"pf-0016","lang":"hinglish","text":"aaj sabse zyada munafa kis item par","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0017","lang":"hinglish","text":"is hafte sabse zyada munafa kis par hua","intent":"PROFIT_TOP","period":"this_week"}
+{"id":"pf-0018","lang":"hinglish","text":"kis saman mein sabse zyada munafa hai","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0019","lang":"hi","text":"किस चीज़ में सबसे ज्यादा मुनाफा है","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0020","lang":"hi","text":"सबसे ज्यादा मुनाफा किस आइटम में है","intent":"PROFIT_TOP","period":"today"}
+{"id":"pf-0021","lang":"hinglish","text":"atta ka rate kya rakhun","intent":"PRICE_SUGGEST","item":"atta-loose"}
+{"id":"pf-0022","lang":"hinglish","text":"cheeni ka rate kya rakhu","intent":"PRICE_SUGGEST","item":"cheeni"}
+{"id":"pf-0023","lang":"hinglish","text":"cheeni kitne mein bechun","intent":"PRICE_SUGGEST","item":"cheeni"}
+{"id":"pf-0024","lang":"hinglish","text":"doodh ka daam kya rakhna chahiye","intent":"PRICE_SUGGEST","item":"doodh"}
+{"id":"pf-0025","lang":"hinglish","text":"maggi kitne mein bechna chahiye","intent":"PRICE_SUGGEST","item":"maggi"}
+{"id":"pf-0026","lang":"hinglish","text":"tel ka daam kya lagaun","intent":"PRICE_SUGGEST","item":"tel"}
+{"id":"pf-0027","lang":"hi","text":"चीनी का रेट क्या रखूं","intent":"PRICE_SUGGEST","item":"cheeni"}
+{"id":"pf-0028","lang":"hi","text":"आटे का दाम क्या रखना चाहिए","intent":"PRICE_SUGGEST","item":"atta-loose"}
+{"id":"pf-0029","lang":"hi","text":"सर्फ का रेट क्या रखना चाहिए","intent":"PRICE_SUGGEST","item":"surf-1kg"}
+{"id":"pf-0030","lang":"hinglish","text":"kiska kharid daam nahi likha hai","intent":"MISSING_COST"}
+{"id":"pf-0031","lang":"hinglish","text":"kaun se item ka kharid daam nahi likha","intent":"MISSING_COST"}
+{"id":"pf-0032","lang":"hinglish","text":"kis kis ka kharid daam nahi likha","intent":"MISSING_COST"}
+{"id":"pf-0033","lang":"hi","text":"किसका खरीद दाम नहीं लिखा है","intent":"MISSING_COST"}
+{"id":"pf-0034","lang":"hi","text":"किन आइटम का खरीद दाम नहीं लिखा है","intent":"MISSING_COST"}
+{"id":"pf-0035","lang":"hinglish","text":"din ke hisaab se bikri dikhao","intent":"TREND","group":"day"}
+{"id":"pf-0036","lang":"hinglish","text":"hafte ke hisaab se bikri batao","intent":"TREND","group":"week"}
+{"id":"pf-0037","lang":"hinglish","text":"mahine ke hisaab se munafa","intent":"TREND","group":"month"}
+{"id":"pf-0038","lang":"hinglish","text":"daily hisaab dikhao","intent":"TREND","group":"day"}
+{"id":"pf-0039","lang":"hinglish","text":"weekly report","intent":"TREND","group":"week"}
+{"id":"pf-0040","lang":"hinglish","text":"monthly report dikhao","intent":"TREND","group":"month"}
+{"id":"pf-0041","lang":"hinglish","text":"rozana ki report","intent":"TREND","group":"day"}
+{"id":"pf-0042","lang":"hinglish","text":"roz ki report","intent":"TREND","group":"day"}
+{"id":"pf-0043","lang":"hi","text":"रोज के हिसाब से बिक्री","intent":"TREND","group":"day"}
+{"id":"pf-0044","lang":"hi","text":"हफ्ते के हिसाब से बिक्री","intent":"TREND","group":"week"}
+{"id":"pf-0045","lang":"hi","text":"महीने के हिसाब से मुनाफा","intent":"TREND","group":"month"}
+{"id":"pf-0046","lang":"hi","text":"डेली रिपोर्ट दिखाओ","intent":"TREND","group":"day"}
+{"id":"pf-0047","lang":"hi","text":"वीकली हिसाब","intent":"TREND","group":"week"}

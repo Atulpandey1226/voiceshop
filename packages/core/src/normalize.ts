@@ -71,6 +71,8 @@ const PHRASES: Array<[RegExp, string]> = [
   // besan, unless a weight comes before it ("500 gram flour")
   [/(?<!\b(?:\d{2,}|sau|hundred|pachas|pachaas|fifty) )\b(?:gram|g) flour\b/g, ' besan '],
   [/₹\s*/g, ' rs '],
+  // "kitna atta bacha hua hai" is the same question as "kitna atta bacha hai"
+  [/\bbach([aie])\s+hu[aie]\b/g, ' bach$1 '],
   [/%/g, ' percent '],
   [/\brupaye\b|\brupaiye\b|\brupee?s?\b|\brupay\b|\brs\.?\b|\brupiya\b|\brupaya\b|\brupe\b/g, ' rs '],
   [/\bkilo\s*gram\b|\bkilogram\b|\bkg\b|\bkeji\b|\bkg\.\b|\bkilo\b|\bkgs\b/g, ' kg '],
