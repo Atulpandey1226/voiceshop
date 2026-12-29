@@ -2,7 +2,7 @@
 // Everything else (goods in, damage, limits, khata, "khata dikhao"...) runs at once through shop-commands.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  countDone, LIST_CANCEL, normalise, parseStockCommand, pickTranscript, readCount, resolveQty, schemas,
+  countDone, LIST_CANCEL, normalise, parseStockCommand, readCount, resolveQty, schemas,
   type ItemPhrase,
 } from '@voiceshop/core';
 import { api, ApiError, newId } from '../api';
@@ -11,8 +11,9 @@ import { Chat, type ChatMessage } from '../Chat';
 import { ConfirmCard } from '../ConfirmCard';
 import { shopCommand, toCatalogue, type Ask, type Goal } from '../shop-commands';
 import type { Item } from '../types';
+import { MicRow, useMic } from '../ShopMic';
 import { Button, ErrorText, Icon, qtyText, useAsync } from '../ui';
-import { listen, speak, speechSupported, type Listener } from '../voice';
+import { speak } from '../voice';
 import { load, save } from './billing/draft';
 import { QuickAdd } from './billing/ItemSearch';
 import { countRows, mergeCounts, type AiCount } from './count-rows';
@@ -26,9 +27,6 @@ export default function StockVoice({ me, items, setItems, reload, go }: { me: Me
   const canCount = shop.permissions.includes('stock.adjust') || shop.pin_permissions.includes('stock.adjust');
   const info = useAsync(() => api('GET', '/shops/current'), []);
   const settings = schemas.ShopSettings.parse(info.data?.shop?.settings ?? {});
-  const [listening, setListening] = useState(false);
-  const [interim, setInterim] = useState('');
-  const [typed, setTyped] = useState('');
   const [log, setLog] = useState<ChatMessage[]>([]);
   const [err, setErr] = useState<unknown>(null);
   const [ask, setAskState] = useState<Ask | null>(null);
@@ -43,12 +41,7 @@ export default function StockVoice({ me, items, setItems, reload, go }: { me: Me
   const [review, setReview] = useState<{ id: string; rows: ReviewRow[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const listener = useRef<Listener | null>(null);
   const catalogue = useMemo(() => toCatalogue(items), [items]);
-  const catalogueRef = useRef(catalogue);
-  catalogueRef.current = catalogue;
-
-  useEffect(() => () => listener.current?.stop(), []);
 
   const say = (text: string) => {
     setLog((l) => [...l.slice(-60), { who: 'app', text }]);
@@ -195,32 +188,16 @@ export default function StockVoice({ me, items, setItems, reload, go }: { me: Me
   const queue = useRef(Promise.resolve());
   const hear = (text: string) => { queue.current = queue.current.then(() => handleRef.current(text)).catch(failed); };
 
-  const toggleMic = () => {
-    if (listening) {
-      listener.current?.stop();
-      listener.current = null;
-      return setListening(false);
-    }
-    listener.current = listen({
-      lang: settings.language === 'en' ? 'en-IN' : 'hi-IN',
-      onPhrase: (alts) => hear(pickTranscript(alts, catalogueRef.current)),
-      onInterim: setInterim,
-      onState: setListening,
-      onError: (m) => setErr(new Error(m)),
-    });
-  };
+  const mic = useMic({
+    lang: settings.language === 'en' ? 'en-IN' : 'hi-IN',
+    catalogue,
+    onPhrase: hear,
+    onError: setErr,
+  });
 
   return (
     <section aria-label="Bol kar stock">
-      <div className="voice-row">
-        {speechSupported() && (
-          <button className={`mic small-mic ${listening ? 'on' : ''}`} onClick={toggleMic} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Start listening'}><Icon name="mic" /></button>
-        )}
-        <form className="typed" onSubmit={(e) => { e.preventDefault(); hear(typed); setTyped(''); }}>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Boliye ya likhiye…" maxLength={300} aria-label="Type a command" />
-          <Button type="submit" kind="ghost">↵</Button>
-        </form>
-      </div>
+      <MicRow mic={mic} small onText={hear} />
       {!heard.length && !log.length && <p className="muted small">Ginti: “cheeni 20 kilo, maggi 30” phir “done”. Ya “10 kilo cheeni aayi”, “kya khatam hai”.</p>}
       {heard.length > 0 && (
         <div className="heard" aria-live="polite">
@@ -238,7 +215,7 @@ export default function StockVoice({ me, items, setItems, reload, go }: { me: Me
         </div>
       )}
       {!review && <ErrorText error={err} />}
-      <Chat messages={log} live={interim} thinking={thinking} />
+      <Chat messages={log} live={mic.interim} thinking={thinking} />
       {ask && <ConfirmCard text={ask.text} risk={ask.risk} onYes={() => void yes()} onNo={no} />}
       {review && <ReviewSheet key={review.id} count rows={review.rows} items={items} busy={saving} error={err} onClose={() => { setErr(null); setReview(null); }} onAccept={(rows, learn) => void saveCount(rows, learn)} />}
       {adding && (

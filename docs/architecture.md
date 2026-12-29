@@ -27,7 +27,7 @@ Three parts. The web app and the server share one library, so a bill is calculat
 | Database tables | `apps/server/migrations/*.sql` (never edit an applied one; add a new numbered file) |
 | WhatsApp message text | `apps/server/src/lib/whatsapp.ts` |
 | A screen | `apps/web/src/screens/` (billing has its own folder) |
-| Mic / speech | `apps/web/src/voice.ts` |
+| Mic / speech | `apps/web/src/voice.ts` (the browser API) · `ShopMic.tsx` (the mic all six tabs share) |
 | Buttons, modals, PIN pad, money formatting | `apps/web/src/ui.tsx` |
 | Calling the API, login tokens | `apps/web/src/api.ts` |
 

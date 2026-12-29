@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, newId } from '../api';
 import type { Me } from '../App';
 import { Button, ErrorText, Field, Modal, rs, toPaise, useAction, useAsync, WhatsAppButton } from '../ui';
@@ -7,12 +7,17 @@ import type { Goal } from '../shop-commands';
 
 type FullCustomer = Customer & { area: string | null; phone?: string | null; anonymised: boolean };
 
-export default function Khata({ me, goal }: { me: Me; goal: Goal | null }) {
+export default function Khata({ me, goal, reloadKey }: { me: Me; goal: Goal | null; /** a spoken command changed something */ reloadKey?: number }) {
   const perms = me.current_shop!.permissions;
   const [q, setQ] = useState('');
-  const list = useAsync(() => api<{ customers: Customer[] }>('GET', `/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q]);
+  const list = useAsync(() => api<{ customers: Customer[] }>('GET', `/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q, reloadKey]);
   const [open, setOpen] = useState<Customer | null>(goal?.customer ?? null);
   const [adding, setAdding] = useState(!!goal?.newCustomer);
+  // asked for by voice while this screen is already open: the mic on this tab sets a new goal, not a new screen
+  useEffect(() => {
+    if (goal?.customer) setOpen(goal.customer);
+    if (goal?.newCustomer) setAdding(true);
+  }, [goal]);
   const total = list.data?.customers.reduce((s, c) => s + Math.max(0, c.balance_paise), 0) ?? 0;
   return (
     <div className="screen">

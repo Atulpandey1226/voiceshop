@@ -2,16 +2,17 @@
 // Voice text goes through the shared parser in packages/core (parseCommand → resolveQty), see docs/voice.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  computeBill, LIST_CANCEL, LIST_CHECKOUT, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, pickTranscript, resolveQty, schemas, splitRunOn, squash, unitLooksMissing,
+  computeBill, LIST_CANCEL, LIST_CHECKOUT, LIST_DONE, isUnclear, joinHeard, matchCustomer, matchItem, matchPhrase, needsSanityConfirm, normalise, parseCommand, resolveQty, schemas, splitRunOn, squash, unitLooksMissing,
   type CatalogueEntry, type Command, type ItemPhrase,
 } from '@voiceshop/core';
 import { api, ApiError } from '../../api';
 import { ConfirmCard } from '../../ConfirmCard';
 import { qtyProblem, shopCommand, toCatalogue, type Goal } from '../../shop-commands';
+import { MicRow, useMic } from '../../ShopMic';
 import { Button, ErrorText, Icon, Modal, qtyText, rs } from '../../ui';
 import type { Me } from '../../App';
 import type { Customer, Item } from '../../types';
-import { listen, speak, speechSupported, type Listener } from '../../voice';
+import { speak, speechSupported } from '../../voice';
 import { empty, load, save, type Draft } from './draft';
 import { ItemSearch, QuickAdd } from './ItemSearch';
 import { Chat } from '../../Chat';
@@ -40,17 +41,13 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
   const [draft, setDraftState] = useState<Draft>(() => load(draftKey, empty()));
   const [held, setHeld] = useState<Draft[]>(() => load(heldKey, []));
   const undo = useRef<Draft[]>([]);
-  const [listening, setListening] = useState(false);
-  const [interim, setInterim] = useState('');
   const [log, setLog] = useState<Array<{ who: 'you' | 'app'; text: string }>>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [paying, setPayingState] = useState(false);
   const [payWith, setPayWith] = useState<PayWith | null>(null);
   const setPaying = (on: boolean) => { setPayingState(on); if (!on) setPayWith(null); };
   const [done, setDone] = useState<any>(null);
-  const [typed, setTyped] = useState('');
   const [err, setErr] = useState<unknown>(null);
-  const listener = useRef<Listener | null>(null);
   // List mode: voice phrases wait on screen until "done" / "list done" / "likh lo", then run as one sentence,
   // so a pause in the middle of "500 ml ... doodh" doesn't add half an item.
   const [listMode, setListModeState] = useState(() => load<boolean>('vs.listMode', true));
@@ -69,7 +66,6 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
   };
   useEffect(() => {
     refreshData().catch(setErr);
-    return () => listener.current?.stop();
   }, []);
 
   // latest values for code that resumes after an AI reply
@@ -513,8 +509,6 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
   voiceRef.current = handleVoice;
   const flushRef = useRef(flushHeard);
   flushRef.current = flushHeard;
-  const catalogueRef = useRef(catalogue);
-  catalogueRef.current = catalogue;
 
   const confirmPending = async () => {
     const p = pending;
@@ -548,22 +542,13 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
     };
   }, [pending]);
 
-  const toggleMic = () => {
-    if (listening) {
-      listener.current?.stop();
-      listener.current = null;
-      setListening(false);
-      return;
-    }
-    listener.current = listen({
-      lang: settings.language === 'en' ? 'en-IN' : 'hi-IN',
-      onPhrase: (alts) => void voiceRef.current(pickTranscript(alts, catalogueRef.current)),
-      onInterim: setInterim,
-      onState: setListening,
-      onStopped: () => { if (heardRef.current.length) void flushRef.current(); }, // stopping the mic = list done, once the last words are in
-      onError: (m) => setErr(new Error(m)),
-    });
-  };
+  const mic = useMic({
+    lang: settings.language === 'en' ? 'en-IN' : 'hi-IN',
+    catalogue,
+    onPhrase: (text) => void voiceRef.current(text),
+    onStopped: () => { if (heardRef.current.length) void flushRef.current(); }, // stopping the mic = list done, once the last words are in
+    onError: setErr,
+  });
 
   const pick = async (itemId: string) => {
     if (pending?.kind !== 'choose') return;
@@ -617,19 +602,7 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
         <Button big disabled={!draft.lines.length} onClick={() => setPaying(true)}>Complete</Button>
       </div>
 
-      <div className="voice-row">
-        {speechSupported() ? (
-          <button className={`mic ${listening ? 'on' : ''}`} onClick={toggleMic} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Start listening'}>
-            <Icon name="mic" />
-          </button>
-        ) : (
-          <p className="muted small">Is browser mein voice nahi hai (Chrome use karein). Neeche likh kar bhi chalega.</p>
-        )}
-        <form className="typed" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) void handleText(typed.trim()); setTyped(''); }}>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="ya yahan likhiye…" maxLength={300} aria-label="Type a command" />
-          <Button type="submit" kind="ghost">↵</Button>
-        </form>
-      </div>
+      <MicRow mic={mic} onText={(t) => void handleText(t)} placeholder="ya yahan likhiye…" />
       {speechSupported() && (
         <label className="list-toggle small">
           <input type="checkbox" checked={listMode} onChange={(e) => { setListMode(e.target.checked); if (!e.target.checked && heardRef.current.length) void flushHeard(); }} />
@@ -659,7 +632,7 @@ export default function Billing({ me, go }: { me: Me; go: (g: Goal) => void }) {
         <ItemSearch items={items} onAdd={(it) => { const r = addPhrase(draft, { query: it.name, qty: {} }, it); if (typeof r !== 'string') setDraft(r); }} />
       </div>
 
-      <Chat messages={log} live={interim} thinking={thinking} />
+      <Chat messages={log} live={mic.interim} thinking={thinking} />
 
       {pending?.kind === 'confirm' && <ConfirmCard text={pending.text} risk={pending.risk} onYes={() => void confirmPending()} onNo={() => cancelPending()} />}
       {pending?.kind === 'choose' && (

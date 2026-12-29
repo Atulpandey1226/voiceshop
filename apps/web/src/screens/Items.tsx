@@ -6,10 +6,10 @@ import { Button, ErrorText, Field, Modal, rs, stockText, toPaise, useAction, use
 import type { Item } from '../types';
 import StarterCatalogue from './StarterCatalogue';
 
-export default function Items({ me }: { me: Me }) {
+export default function Items({ me, reloadKey }: { me: Me; /** a spoken command changed something */ reloadKey?: number }) {
   const perms = me.current_shop!.permissions;
   const [q, setQ] = useState('');
-  const list = useAsync(() => api<{ items: Item[] }>('GET', `/items${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q]);
+  const list = useAsync(() => api<{ items: Item[] }>('GET', `/items${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q, reloadKey]);
   const [edit, setEdit] = useState<Item | 'new' | null>(null);
   const [starter, setStarter] = useState(false);
   const canStarter = perms.includes('item.create') && perms.includes('item.price');

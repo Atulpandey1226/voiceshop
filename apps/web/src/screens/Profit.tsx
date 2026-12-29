@@ -19,9 +19,9 @@ interface ProfitReport {
 }
 
 /** Profit per item: what it sold for, what those goods cost, and the price the shop's margin suggests. */
-export default function Profit({ me, period }: { me: Me; period: string }) {
+export default function Profit({ me, period, reloadKey }: { me: Me; period: string; /** a spoken command changed something */ reloadKey?: number }) {
   const perms = me.current_shop!.permissions;
-  const r = useAsync(() => api<ProfitReport>('GET', `/reports/profit?period=${period}`), [period]);
+  const r = useAsync(() => api<ProfitReport>('GET', `/reports/profit?period=${period}`), [period, reloadKey]);
   const [fill, setFill] = useState(false);
   const d = r.data;
   const reload = () => r.reload();

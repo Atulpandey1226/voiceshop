@@ -176,9 +176,11 @@ low-stock alerts, and pack sizes per item.
 
 ### Voice beyond the bill
 
-The **Stock** tab has its own mic. Count a shelf aloud and save the whole count once; take goods in or
-out; set a low-stock limit; record a purchase price; rename or remove an item; ask a stock question; open
-a customer's khata; pay a wholesaler; or just say which screen to go to.
+**Every tab listens** — one shared mic component, one mic on at a time. On **Stock** it collects a shelf
+count and saves it in one go; on the other four tabs it answers and acts straight away: take goods in or out,
+set a low-stock limit, record a purchase price, rename or remove an item, ask what is left, what something
+earns or what to charge, open a customer's khata, pay a wholesaler, or just say which screen to go to. A bill
+sentence spoken away from the Bill tab is never guessed at — it says where to go instead.
 [Every command is listed here.](docs/voice.md#spoken-words-the-shopkeeper-should-know)
 
 ### AI help — optional, off by default
@@ -235,7 +237,7 @@ packages/core/            Shared logic. No I/O, no framework — reused unchange
   src/schemas.ts            every API request and response shape (zod)
   src/starter.ts            the four ready-made catalogues
   src/spoken-list.ts        pauses and partial transcripts while someone is still talking
-  test/voice-corpus/        312 shop sentences the parser is scored against, + a fixture catalogue
+  test/voice-corpus/        449 shop sentences the parser is scored against, + a fixture catalogue
 
 apps/server/              API: Fastify + PostgreSQL. 82 endpoints.
   src/routes/               one file per area: auth, shops, items, customers, billing, stock,
@@ -246,7 +248,8 @@ apps/server/              API: Fastify + PostgreSQL. 82 endpoints.
 
 apps/web/                 React + Vite. Six tabs: Bill · Saman · Khata · Stock · Hisaab · More
   src/screens/              Billing (own folder), Items, Khata, Stock, Reports, Profit, Trend, More
-  src/shop-commands.ts      what each spoken command does — shared by the Bill and Stock mics
+  src/ShopMic.tsx           the mic all six tabs share, and the one that answers on four of them
+  src/shop-commands.ts      what each spoken command does — shared by all three mic handlers
   src/voice.ts              microphone and speech
   src/api.ts                API calls, login tokens, retries
   e2e/                      Playwright tests + e2e/server.ts, the test server they run against
@@ -334,9 +337,9 @@ is profit per item. Both need `report.full`, and every cost or profit figure in 
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | **495** | The voice parser against a corpus of shop sentences (incl. Devanagari), money / bill / profit / trend maths — the arithmetic property-based — units, permissions |
+| `packages/core` | **632** | The voice parser against a corpus of shop sentences (incl. Devanagari), money / bill / profit / trend maths — the arithmetic property-based — units, permissions |
 | `apps/server` | **182** | Every one of the 82 endpoints, permissions, cross-shop isolation under row-level security, append-only enforcement, login and PIN security |
-| `apps/web/e2e` | **115** | The real built app in Chromium at phone size, against the real API and a throwaway database |
+| `apps/web/e2e` | **121** | The real built app in Chromium at phone size, against the real API and a throwaway database |
 
 ```bash
 npm test                              # core + server

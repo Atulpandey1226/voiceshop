@@ -23,10 +23,10 @@ const TABS: Array<[Group, string]> = [['day', 'Din'], ['week', 'Hafta'], ['month
 const capital = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 
 /** The same shop day by day, week by week or month by month, each against the one before it. */
-export default function Trend({ me }: { me: Me }) {
+export default function Trend({ me, reloadKey }: { me: Me; /** a spoken command changed something */ reloadKey?: number }) {
   const showCost = me.current_shop!.permissions.includes('cost.view');
   const [group, setGroup] = useState<Group>('day');
-  const r = useAsync(() => api<TrendReport>('GET', `/reports/trend?group=${group}`), [group]);
+  const r = useAsync(() => api<TrendReport>('GET', `/reports/trend?group=${group}`), [group, reloadKey]);
   const d = r.data;
   const one = groupOf[group]; // din / hafte / mahine
   return (

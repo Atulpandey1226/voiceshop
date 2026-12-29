@@ -8,10 +8,10 @@ import Trend from './Trend';
 
 const PERIODS: Array<[string, string]> = [['today', 'Aaj'], ['yesterday', 'Kal'], ['7d', '7 din'], ['this_month', 'Is mahine'], ['last_month', 'Pichhla mahina'], ['fy', 'Saal']];
 
-export default function Reports({ me }: { me: Me }) {
+export default function Reports({ me, reloadKey }: { me: Me; /** a spoken command changed something */ reloadKey?: number }) {
   const full = me.current_shop!.permissions.includes('report.full');
   const [period, setPeriod] = useState('today');
-  const r = useAsync(() => api('GET', `/reports/summary?period=${full ? period : 'today'}`), [period]);
+  const r = useAsync(() => api('GET', `/reports/summary?period=${full ? period : 'today'}`), [period, reloadKey]);
   const d = r.data;
   return (
     <div className="screen">
@@ -50,8 +50,8 @@ export default function Reports({ me }: { me: Me }) {
           )}
           <h3>Sabse zyada bika</h3>
           {d.top_by_value.map((i: any) => <div className="line" key={i.item_id}><span>{i.name} · {qtyText(i.qty_milli, i.unit)}</span><span>{rs(i.sales_paise)}</span></div>)}
-          {me.current_shop!.permissions.includes('cost.view') && <Profit me={me} period={period} />}
-          <Trend me={me} />
+          {me.current_shop!.permissions.includes('cost.view') && <Profit me={me} period={period} reloadKey={reloadKey} />}
+          <Trend me={me} reloadKey={reloadKey} />
           <h3>Ghante ke hisaab se</h3>
           <Bars rows={d.by_hour.filter((h: any) => h.hour >= 6 && h.hour <= 23).map((h: any) => ({ label: String(h.hour), value: h.sales_paise }))} />
           {d.staff.length > 1 && (

@@ -6,6 +6,8 @@
 "हाफ लीटर दूध, दो मैगी … डन"
    │  Chrome speech-to-text (hi-IN or en-IN)            apps/web/src/voice.ts
    ▼
+the mic every tab shares                                apps/web/src/ShopMic.tsx (useMic)
+   ▼
 list mode: phrases wait on screen until "done"          apps/web/src/screens/billing/Billing.tsx (handleVoice)
    ▼
 normalise():  Devanagari → Latin, spellings → one form  packages/core/src/normalize.ts
@@ -63,14 +65,26 @@ Nothing is guessed silently when it matters:
 
 List mode can be switched off on the billing screen; then every phrase is added as soon as it is heard.
 
-### The Stock tab's mic
+### One mic, on all six tabs
 
-It understands everything above except bill commands, and goods are never put on a bill there (`parseStockCommand` in `packages/core/src/manage.ts`):
+Every tab listens. The button, the typed box, the live words and the replies are one component —
+`useMic` + `MicRow` in `apps/web/src/ShopMic.tsx` — and only one mic is ever on, because leaving a screen
+stops the one it owned. Behind it sit three handlers, because the same sentence should mean the right thing
+for the screen the shopkeeper is looking at:
 
-- `cheeni 20 kilo` is a **count**. Amounts collect on screen until `done`; then one sheet shows each item next to what the app has now, and everything is saved together. Unclear amounts are left blank to fill in.
-- `10 kilo cheeni jodo` is goods in, `cheeni 5 kilo kam karo` takes stock out.
+| Tab | Handler | What it adds |
+|---|---|---|
+| Bill | `screens/billing/Billing.tsx` | List mode: phrases wait until `done`, then the bill and payment |
+| Stock | `screens/StockVoice.tsx` | `cheeni 20 kilo` is a **count**: amounts collect until `done`, then one sheet to check and save |
+| Saman · Khata · Hisaab · More | `ShopMic.tsx` | Everything else, straight away. A bill sentence is not guessed at — it says which screen to go to |
 
-Rules for these sentences live in `manage.ts`; what they do lives in `apps/web/src/shop-commands.ts`, shared by both mics.
+The rules for the sentences that are not about the bill live in `manage.ts` (`parseStockCommand` for the Stock
+tab, where goods are never put on a bill); what they *do* lives in `apps/web/src/shop-commands.ts`, shared by
+all three. So `cheeni ka kharid daam 40 karo` works on the Hisaab tab exactly as it does on Stock, and a change
+saved by voice refreshes the screen underneath it.
+
+On the Stock tab, `10 kilo cheeni jodo` is goods in and `cheeni 5 kilo kam karo` takes stock out; unclear
+amounts in a count are left blank to fill in.
 
 ## Teaching it a new word
 
@@ -100,5 +114,5 @@ Watch for words that mean something else in Hindi. For example `मिली` is
 
 ## Known limits
 
-- The voice corpus (about 310 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
+- The voice corpus (about 450 sentences) was written by us, not recorded in shops. Grow it with real sentences from the pilot before trusting the accuracy number.
 - In Chrome, speech recognition may be processed by Google's servers. This is stated on the sign-in screen.

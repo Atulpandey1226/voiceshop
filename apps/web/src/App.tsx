@@ -3,6 +3,7 @@ import { api, ApiError, enterWithPin, logout, pinLoginAllowed, refreshAccess, re
 import { schemas } from '@voiceshop/core';
 import { Button, ErrorText, Field, Icon, PinPad } from './ui';
 import { AiMeter } from './AiMeter';
+import ShopMic from './ShopMic';
 import type { Goal } from './shop-commands';
 import Billing from './screens/billing/Billing';
 import Items from './screens/Items';
@@ -29,6 +30,8 @@ const TABS = [
   ['more', 'More'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** Tabs with no mic of their own: they share the one in ShopMic. Bill and Stock have their own (a bill, a count). */
+const SHARED_MIC: Tab[] = ['items', 'khata', 'reports', 'more'];
 const LOCK_AFTER_MS = 5 * 60_000;
 
 export default function App() {
@@ -38,6 +41,8 @@ export default function App() {
   // a screen opened by voice, with what to show there; tapping a tab clears it
   const [goal, setGoal] = useState<Goal | null>(null);
   const go = useCallback((g: Goal) => { setGoal(g); setTab(g.screen === 'wholesalers' ? 'stock' : g.screen); }, []);
+  // bumped when a spoken command saves something, so the screen on view re-reads its data
+  const [dataKey, setDataKey] = useState(0);
   const [pinAsk, setPinAsk] = useState<{ reason: string; resolve: (p: string | null) => void } | null>(null);
   const [locked, setLocked] = useState(false);
   const lastActive = useRef(Date.now());
@@ -120,11 +125,12 @@ export default function App() {
             <span className="top-right"><AiMeter refreshKey={me} /><span className="muted small">{me.current_shop.role}</span></span>
           </header>
           <main>
+            {SHARED_MIC.includes(tab) && <ShopMic me={me} go={go} onChanged={() => setDataKey((n) => n + 1)} />}
             {tab === 'bill' && <Billing me={me} go={go} />}
-            {tab === 'items' && <Items me={me} />}
-            {tab === 'khata' && <Khata me={me} goal={goal} />}
+            {tab === 'items' && <Items me={me} reloadKey={dataKey} />}
+            {tab === 'khata' && <Khata me={me} goal={goal} reloadKey={dataKey} />}
             {tab === 'stock' && <Stock me={me} goal={goal} go={go} />}
-            {tab === 'reports' && <Reports me={me} />}
+            {tab === 'reports' && <Reports me={me} reloadKey={dataKey} />}
             {tab === 'more' && <More me={me} reload={() => void loadMe()} switchShop={(id) => void switchShop(id)} onLogout={async () => { await logout(); setMe(null); setPhase('login'); }} />}
           </main>
           <nav className="tabs" aria-label="Main">
