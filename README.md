@@ -183,6 +183,26 @@ earns or what to charge, open a customer's khata, pay a wholesaler, or just say 
 sentence spoken away from the Bill tab is never guessed at — it says where to go instead.
 [Every command is listed here.](docs/voice.md#spoken-words-the-shopkeeper-should-know)
 
+### Who hears the shop — Chrome, or this phone
+
+Two recognisers sit behind one `listen()`, chosen in **More → "Aawaz (mic) settings"**:
+
+| | Browser (Chrome) | This phone (offline) |
+|---|---|---|
+| Needs the internet | yes, every phrase | only the first download |
+| Where the audio goes | Google's servers | nowhere; it stays on the device |
+| Cost per phrase | — | — |
+| First use | — | ~32 MB (Hindi, Marathi, Urdu), then cached |
+
+The offline engine is [TinyASR](https://github.com/dkaraush/tinyasr) (Telegram's INT4 Zipformer, Apache 2.0)
+running on WebAssembly. It uses the `hi` pack rather than `hi-Deva` on purpose: it writes Devanagari but
+keeps English words as English, which is how a shop speaks — *"do kilo Maggi"*, *"Parle G ka rate"*.
+
+**It is off by default, and not yet recommended for daily use.** Hindi accuracy is good (five test clips came
+back word-perfect), but on a low-end laptop the *streaming* path measured **0.93× realtime** — it cannot keep
+up with continuous speech. The full-context path over a finished recording runs at **3×**, so push-to-talk is
+the shape that fits; that is the next step before this becomes the default.
+
 ### AI help — optional, off by default
 
 When a key is configured *and* the owner switches it on, AI reads spoken bills and stock counts first and
@@ -250,7 +270,10 @@ apps/web/                 React + Vite. Six tabs: Bill · Saman · Khata · Stoc
   src/screens/              Billing (own folder), Items, Khata, Stock, Reports, Profit, Trend, More
   src/ShopMic.tsx           the mic all six tabs share, and the one that answers on four of them
   src/shop-commands.ts      what each spoken command does — shared by all three mic handlers
-  src/voice.ts              microphone and speech
+  src/voice/                microphone and speech, one folder per engine
+    browser.ts              the browser's own recogniser (default)
+    tinyasr.ts              TinyASR on WebAssembly: offline, opt-in
+    assets.ts               the language model, fetched once and cached
   src/api.ts                API calls, login tokens, retries
   e2e/                      Playwright tests + e2e/server.ts, the test server they run against
 
@@ -394,11 +417,13 @@ shopkeeper — not more code.
 
 ## Known limits
 
-- **No offline mode.** The web app needs the internet; offline-first arrives with the Android app.
+- **No offline mode** for the shop's data. The web app needs the internet; offline-first arrives with the
+  Android app. *Speech* can already run offline (see above), but the rest of the app cannot.
 - **The voice corpus was written by us**, not recorded in shops. Treat the accuracy figure as provisional
   until the pilot replaces those sentences with real ones.
-- **Voice is Chrome-only** today, and in Chrome the audio may be processed by Google's servers — the app
-  says so on the sign-in screen.
+- **Voice is Chrome-only** today, and on the default engine the audio may be processed by Google's
+  servers — the app says so on the sign-in screen. The offline engine keeps it on the device, but is
+  opt-in and still too slow for continuous listening on cheap hardware.
 - **Ready-list prices and the kg/litre factors are rough starting values**, meant to be corrected by the
   shop on day one.
 - **Whoever can receive the owner's OTP can sign in as the owner.** Ticking the owner box at login skips
