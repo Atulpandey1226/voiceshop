@@ -237,7 +237,7 @@ packages/core/            Shared logic. No I/O, no framework — reused unchange
   src/schemas.ts            every API request and response shape (zod)
   src/starter.ts            the four ready-made catalogues
   src/spoken-list.ts        pauses and partial transcripts while someone is still talking
-  test/voice-corpus/        449 shop sentences the parser is scored against, + a fixture catalogue
+  test/voice-corpus/        609 shop sentences the parser is scored against, + a fixture catalogue
 
 apps/server/              API: Fastify + PostgreSQL. 82 endpoints.
   src/routes/               one file per area: auth, shops, items, customers, billing, stock,
@@ -337,7 +337,7 @@ is profit per item. Both need `report.full`, and every cost or profit figure in 
 
 | Suite | Count | Covers |
 |---|---|---|
-| `packages/core` | **632** | The voice parser against a corpus of shop sentences (incl. Devanagari), money / bill / profit / trend maths — the arithmetic property-based — units, permissions |
+| `packages/core` | **792** | The voice parser against a corpus of shop sentences (incl. Devanagari), money / bill / profit / trend maths — the arithmetic property-based — units, permissions |
 | `apps/server` | **182** | Every one of the 82 endpoints, permissions, cross-shop isolation under row-level security, append-only enforcement, login and PIN security |
 | `apps/web/e2e` | **121** | The real built app in Chromium at phone size, against the real API and a throwaway database |
 

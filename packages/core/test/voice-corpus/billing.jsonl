@@ -74,3 +74,77 @@
 {"id":"bl-0074","lang":"en","text":"half kg rice","intent":"ADD_TO_BILL","lines":[{"item":"chawal","qty_milli":500}]}
 {"id":"bl-0075","lang":"en","text":"add three maggi","intent":"ADD_TO_BILL","lines":[{"item":"maggi","qty_milli":3000}]}
 {"id":"bl-0076","lang":"en","text":"one dozen eggs","intent":"ADD_TO_BILL","lines":[{"item":"anda","qty_milli":12000}]}
+{"id":"bl-0100","lang":"hinglish","text":"card se le lo","intent":"PAY_CARD"}
+{"id":"bl-0101","lang":"hinglish","text":"card pe karo","intent":"PAY_CARD"}
+{"id":"bl-0102","lang":"hinglish","text":"swipe kar do","intent":"PAY_CARD"}
+{"id":"bl-0103","lang":"hinglish","text":"debit card se","intent":"PAY_CARD"}
+{"id":"bl-0104","lang":"hi","text":"कार्ड से पेमेंट","intent":"PAY_CARD"}
+{"id":"bl-0105","lang":"hinglish","text":"card machine pe","intent":"PAY_CARD"}
+{"id":"bl-0106","lang":"hinglish","text":"card payment hua","intent":"PAY_CARD"}
+{"id":"bl-0107","lang":"hinglish","text":"maggi 15 ka lagao","intent":"CUSTOM_PRICE","item":"maggi","price_paise":1500}
+{"id":"bl-0108","lang":"hinglish","text":"is baar tel 170 lagana","intent":"CUSTOM_PRICE","item":"tel","price_paise":17000}
+{"id":"bl-0109","lang":"hinglish","text":"cheeni ka rate 50 kar do is bill mein","intent":"CUSTOM_PRICE","item":"cheeni","price_paise":5000}
+{"id":"bl-0110","lang":"hinglish","text":"chawal 58 rupaye kilo lagao","intent":"CUSTOM_PRICE","item":"chawal","price_paise":5800}
+{"id":"bl-0111","lang":"hinglish","text":"doodh 70 ka laga do","intent":"CUSTOM_PRICE","item":"doodh","price_paise":7000}
+{"id":"bl-0112","lang":"hi","text":"चीनी 52 लगाओ","intent":"CUSTOM_PRICE","item":"cheeni","price_paise":5200}
+{"id":"bl-0113","lang":"hinglish","text":"parle g 12 ka lagao","intent":"CUSTOM_PRICE","item":"parle-g","price_paise":1200}
+{"id":"bl-0114","lang":"hinglish","text":"atta 42 rupaye lagao","intent":"CUSTOM_PRICE","item":"atta-loose","price_paise":4200}
+{"id":"bl-0115","lang":"hinglish","text":"do maggi wapas aa gaye","intent":"RETURN","lines":[{"item":"maggi","qty_milli":2000}]}
+{"id":"bl-0116","lang":"hinglish","text":"ek kilo cheeni return","intent":"RETURN","lines":[{"item":"cheeni","qty_milli":1000}]}
+{"id":"bl-0117","lang":"hinglish","text":"paanch anda wapas","intent":"RETURN","lines":[{"item":"anda","qty_milli":5000}]}
+{"id":"bl-0118","lang":"hinglish","text":"surf wapas kar diya","intent":"RETURN","lines":[{"item":"surf-1kg","qty_milli":1000}]}
+{"id":"bl-0119","lang":"hinglish","text":"customer ne doodh wapas kiya","intent":"RETURN","lines":[{"item":"doodh","qty_milli":1000}]}
+{"id":"bl-0120","lang":"hi","text":"दो मैगी वापस","intent":"RETURN","lines":[{"item":"maggi","qty_milli":2000}]}
+{"id":"bl-0121","lang":"hinglish","text":"aadha kilo chawal wapas le liya","intent":"RETURN","lines":[{"item":"chawal","qty_milli":500}]}
+{"id":"bl-0122","lang":"hinglish","text":"teen parle g return kar do","intent":"RETURN","lines":[{"item":"parle-g","qty_milli":3000}]}
+{"id":"bl-0123","lang":"hinglish","text":"abhi wala galat tha hatao","intent":"UNDO"}
+{"id":"bl-0124","lang":"hinglish","text":"pichla cancel karo","intent":"UNDO"}
+{"id":"bl-0125","lang":"hinglish","text":"ye galat ho gaya undo","intent":"UNDO"}
+{"id":"bl-0126","lang":"hinglish","text":"last entry hatao","intent":"UNDO"}
+{"id":"bl-0127","lang":"hi","text":"वापस करो गलत हो गया","intent":"UNDO"}
+{"id":"bl-0128","lang":"hinglish","text":"undo karo","intent":"UNDO"}
+{"id":"bl-0129","lang":"hinglish","text":"is bill ko side mein rakho","intent":"HOLD_BILL"}
+{"id":"bl-0130","lang":"hinglish","text":"bill hold karo","intent":"HOLD_BILL"}
+{"id":"bl-0131","lang":"hinglish","text":"abhi ke liye bill rakh do","intent":"HOLD_BILL"}
+{"id":"bl-0132","lang":"hi","text":"ये बिल रोक दो","intent":"HOLD_BILL"}
+{"id":"bl-0133","lang":"hinglish","text":"bill pause karo","intent":"HOLD_BILL"}
+{"id":"bl-0134","lang":"hinglish","text":"thoda ruko bill baad mein","intent":"HOLD_BILL"}
+{"id":"bl-0135","lang":"hinglish","text":"pichla bill wapas lao","intent":"RESUME_BILL"}
+{"id":"bl-0136","lang":"hinglish","text":"ruka hua bill kholo","intent":"RESUME_BILL"}
+{"id":"bl-0137","lang":"hinglish","text":"Verma ji ka bill nikalo","intent":"RESUME_BILL"}
+{"id":"bl-0138","lang":"hi","text":"रुका हुआ बिल खोलो","intent":"RESUME_BILL"}
+{"id":"bl-0139","lang":"hinglish","text":"hold wala bill dikhao","intent":"RESUME_BILL"}
+{"id":"bl-0140","lang":"hinglish","text":"purana bill resume karo","intent":"RESUME_BILL"}
+{"id":"bl-0141","lang":"hinglish","text":"sab hatao bill khali karo","intent":"CLEAR_BILL"}
+{"id":"bl-0142","lang":"hinglish","text":"bill khali kar do","intent":"CLEAR_BILL"}
+{"id":"bl-0143","lang":"hinglish","text":"ye bill mita do","intent":"CLEAR_BILL"}
+{"id":"bl-0144","lang":"hi","text":"बिल खाली करो","intent":"CLEAR_BILL"}
+{"id":"bl-0145","lang":"hinglish","text":"saara bill cancel kar do","intent":"CLEAR_BILL"}
+{"id":"bl-0146","lang":"hinglish","text":"naya bill shuru karo","intent":"CLEAR_BILL"}
+{"id":"bl-0147","lang":"hinglish","text":"Verma ji ke naam likh do","intent":"PAY_CREDIT","customer":"verma"}
+{"id":"bl-0148","lang":"hinglish","text":"khaate mein daal do","intent":"PAY_CREDIT"}
+{"id":"bl-0149","lang":"hinglish","text":"udhaar kar do Gupta aunty ka","intent":"PAY_CREDIT","customer":"gupta"}
+{"id":"bl-0150","lang":"hi","text":"उधार में लिख दो","intent":"PAY_CREDIT"}
+{"id":"bl-0151","lang":"hinglish","text":"baad mein denge likh lo","intent":"PAY_CREDIT"}
+{"id":"bl-0152","lang":"hinglish","text":"sharma ji ke udhaar mein jodo","intent":"PAY_CREDIT","customer":"sharma"}
+{"id":"bl-0153","lang":"hinglish","text":"kya kya bol sakte hain","intent":"HELP"}
+{"id":"bl-0154","lang":"hinglish","text":"madad chahiye","intent":"HELP"}
+{"id":"bl-0155","lang":"hinglish","text":"help","intent":"HELP"}
+{"id":"bl-0156","lang":"hi","text":"मदद चाहिए","intent":"HELP"}
+{"id":"bl-0157","lang":"hinglish","text":"kaise bolu","intent":"HELP"}
+{"id": "bl-0200", "lang": "hinglish", "text": "maggi char kar do", "intent": "SET_QTY", "item": "maggi", "qty_milli": 4000}
+{"id": "bl-0201", "lang": "hinglish", "text": "atta do kilo kar do", "intent": "SET_QTY", "item": "atta-loose", "qty_milli": 2000}
+{"id": "bl-0202", "lang": "hinglish", "text": "anda ek darjan kar do", "intent": "SET_QTY", "item": "anda", "qty_milli": 12000}
+{"id": "bl-0203", "lang": "hi", "text": "मैगी तीन कर दो", "intent": "SET_QTY", "item": "maggi", "qty_milli": 3000}
+{"id": "bl-0204", "lang": "hinglish", "text": "cheeni aadha kilo kar do", "intent": "SET_QTY", "item": "cheeni", "qty_milli": 500}
+{"id": "bl-0205", "lang": "hinglish", "text": "make parle g 5", "intent": "SET_QTY", "item": "parle-g", "qty_milli": 5000}
+{"id": "bl-0206", "lang": "hinglish", "text": "haan sahi hai", "intent": "CONFIRM"}
+{"id": "bl-0207", "lang": "hinglish", "text": "bilkul theek", "intent": "CONFIRM"}
+{"id": "bl-0208", "lang": "hinglish", "text": "ji bilkul", "intent": "CONFIRM"}
+{"id": "bl-0209", "lang": "hi", "text": "हाँ जी", "intent": "CONFIRM"}
+{"id": "bl-0210", "lang": "hinglish", "text": "yes kar do", "intent": "CONFIRM"}
+{"id": "bl-0211", "lang": "hinglish", "text": "nahi rehne do", "intent": "DENY"}
+{"id": "bl-0212", "lang": "hinglish", "text": "na bhai mat karo", "intent": "DENY"}
+{"id": "bl-0213", "lang": "hi", "text": "नहीं नहीं", "intent": "DENY"}
+{"id": "bl-0214", "lang": "hinglish", "text": "abhi nahi", "intent": "DENY"}
+{"id": "bl-0215", "lang": "hinglish", "text": "cancel kar do", "intent": "DENY"}

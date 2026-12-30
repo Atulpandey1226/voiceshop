@@ -24,26 +24,36 @@ const DROP = '(?:hatao|hata do|hata|delete karo|delete|remove karo|remove|mita d
 const PROFIT = '(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|bachat|margin)';
 const CHARGE = /\b(?:rakhu|rakhun|rakhoon|rakhe|rakhein|bechu|bechun|bechoon|bechein|lagau|lagaun|lagaaun)\b|\b(?:rakhna|bechna|lagana) chahiye\b/;
 const WHO = /\b(?:kya|kaun|kaunsa|kaunse|kaunsi|konsa|konse|kis|kiska|kin|kinka|kitne)\b/;
+/** Words that mark the thing being asked about as a person, not an item: "Gupta aunty ki detail". */
+const PERSONISH = /\b(?:ji|aunty|auntie|uncle|bhaiya|didi|madam|sir)\b/;
 const LESS = /\b(?:kam karo|kam kar|kam|ghatao|ghata do|ghata|minus|nikalo|nikal do|nikal|hatao|hata do|hata)\b/;
 
 const RE = {
   goTo: /^(.+?)(?: (?:screen|page|tab))?(?: (?:par|pe|mein))? (?:jao|chalo|le chalo)$/,
   open: new RegExp(`^(.+?)(?: (?:screen|page|tab))? ${OPEN}$`),
   openEnglish: /^open (.+)$/,
-  customerAdd: /\b(?:naya|nayi|new) (?:customer|khata|khaata)\b|^customer .+ (?:jodo|jod do|add karo|banao|bana do|likho|likh do)$/,
-  customerOpen: new RegExp(`^(.+?) k[aie] (?:khata|khaata|khaate|khate|hisaab|udhaar) ${OPEN}$`),
-  itemHistory: /^(.+?) k[aie] (?:purana hisaab|history)(?: .*)?$/,
+  customerAdd: /\b(?:naya|nayi|new) (?:customer|khata|khaata)\b|^customer .+ (?:jodo|jod do|add karo|banao|bana do|likho|likh do)$|^customer (?:add karo|add|jodo|jod do|banao|bana do) .+$/,
+  customerOpen: new RegExp(`^(.+?) k[aie] (?:purana |poora |pura |saara |sara )?(?:khata|khaata|khaate|khate|hisaab|udhaar|account|ledger) ${OPEN}$`),
+  /** "cheeni ki detail kholo" opens the item; "Gupta aunty ki detail kholo" opens the person */
+  detailOpen: new RegExp(`^(.+?) k[aie] (?:detail|details|ditel|ditail|record|rikord|page|item|jaankari|jankari) ${OPEN}$`),
+  itemHistory: /^(.+?) k[aie] (?:purana hisaab|poora hisaab|pura hisaab|history)(?: .*)?$/,
   notAPerson: /^(?:aaj|kal|is|pichhle|pichhla|dukaan|stock|poora|pura|sab|maal|wholesaler|hafte|mahine)\b/,
-  debtors: /\b(?:kis|kiska|kin|kinka|kaun|kis kis|kis kis ka)\b.*\b(?:udhaar|baaki)\b|^(?:kul|total|sab ka|sabka|poora|pura) (?:udhaar|baaki)\b|^udhaar (?:total )?kitna\b/,
+  debtors: /\b(?:kis|kiska|kin|kinka|kaun|kis kis|kis kis ka)\b.*\b(?:udhaar|baaki)\b|^(?:kul|total|sab ka|sabka|poora|pura) (?:udhaar|baaki)\b|^udhaar (?:total )?kitna\b|\b(?:udhaar|udhar)\b[^.]*\b(?:kiska|kaun|kis|list|sabse)\b|^(?:top|sabse zyada|sabse jyada) (?:udhaar|udhar)\b|^kitn[aie] (?:udhaar|udhar)\b/,
   supplierDue: /^(.+?) ko (?:kitn[aie]|kya|total) (?:paise |paisa |rs )?(?:dena|dene|deni|baaki)\b/,
-  supplierDueAll: /^wholesaler k[aie] (?:kitna |total |kul )?(?:baaki|udhaar)\b/,
-  supplierPaid: /^(.+?) ko (.+?) (?:de diye|de diya|diye|diya|payment|bheje|bhej diye|chukaye|chukaya)\b/,
-  value: /\b(?:stock|maal|saman) k[aie] (?:kul |total )?(?:keemat|value|daam|dam)\b|\bstock value\b|\bkitne (?:paise |rs )?k[aie] (?:stock|maal|saman)\b/,
+  supplierDueAll: /^(?:wholesaler|supplier|dukaandar) k[aie] (?:kitna |total |kul )?(?:baaki|udhaar|hisaab)\b/,
+  /** the same question with the words the other way round: "kitna udhaar hai wholesaler ka" */
+  supplierAsk: /\b(?:wholesaler|supplier|dukaandar|traders)\b/,
+  supplierPaid: /^(.+?) ko (.+?) (?:de diye|de diya|diye|diya|payment|bheje|bhej diye|bhej diya|chukaye|chukaya|chukta|chuka diya)\b/,
+  /** "supplier ka 4000 chukta kar diya" — "ka" only counts when a supplier is named */
+  supplierPaidKa: /^([a-z ]*\b(?:wholesaler|supplier|dukaandar|traders)\b[a-z ]*?) ka (.+?) (?:de diye|de diya|diye|diya|payment|bheje|bhej diye|bhej diya|chukaye|chukaya|chukta|chuka diya)\b/,
+  value: /\b(?:stock|maal|saman|inventory) k[aie] (?:kul |total )?(?:keemat|value|daam|dam)\b|\b(?:stock|inventory|total|kul) value\b|\bkitne (?:paise |rs )?k[aie] (?:stock|maal|saman)\b/,
   low: /^(.+?) (?:k[aie] )?(?:(?:low|lo|kam|minimum) (?:stock )?(?:limit|level|alert)|kam stock|low stock|minimum(?: stock)?|limit|alert)(?: ko| par| pe)? (.+?)(?: (?:karo|rakho|lagao|set|hai|do))*$/,
   lowWhen: /^(?:jab )?(.+?) se kam (?:ho|hone|hua|bache|rahe|reh)\b.*\b(?:batana|batao|bata|bolna|alert|yaad|dena)\b/,
   costAsk: new RegExp(`^(.+?) (?:k[aie] )?${COST}(?: k[aie])? ${RATE}(?: (?:kya|kitn[aie]))?(?: (?:hai|batao))*$`),
   cost: new RegExp(`^(.+?) (?:k[aie] )?${COST}(?: k[aie])? ${RATE} (.+)$`),
   rename: /^(.+?) k[aie] naam (?:badal kar |badal ke |change karke |badlo )?(.+?)(?: (?:rakho|rakh do|karo|likho|likh do|badlo))+$/,
+  /** the same thing said the other way round: "maggi ko noodles naam do" */
+  renameTo: /^(.+?) ko (.+?) naam (?:do|de do|dedo|rakho|rakh do|dijiye)$/,
   removeItem: new RegExp(`^item (.+?)(?: ko)? ${DROP}$|^(.+?) item(?: ko)? ${DROP}(?: (?:saman|list|dukaan) se)?$|^(.+?)(?: ko)? (?:saman|dukaan|saman ki list) se ${DROP}$|^(?:saman|dukaan|saman ki list) se (.+?)(?: ko)? ${DROP}$`),
   priceAsk: new RegExp(`^(.+?) k[aie] ${RATE}(?: (?:kya|kitn[aie]))?(?: (?:hai|batao|chal raha hai))*$|^(.+?) kitne (?:rs )?k[aie] (?:hai|hain|kg|l|packet|milta hai|milti hai)$`),
   unsold: /\bnahi (?:bika|bike|biki|bik|bikta|bikte|bikti|chal)\b/,
@@ -87,23 +97,32 @@ export function parseManage(t: string): Command | null {
     const name = cleanName(strip(digits, /\b(?:naya|nayi|new|customer|khata|khaata|jodo|jod|add|banao|bana|kholo|khol|naam|number|phone|liye|se|hai|likho)\b/g));
     return { intent: 'CUSTOMER_ADD', ...(name ? { name } : {}), ...(phone ? { phone } : {}) };
   }
-  if ((m = RE.itemHistory.exec(t)) && single(m[1]) && !RE.notAPerson.test(t)) return { intent: 'ITEM_OPEN', item: single(m[1]) };
+  if ((m = RE.itemHistory.exec(t)) && single(m[1]) && !RE.notAPerson.test(t) && !PERSONISH.test(t)) return { intent: 'ITEM_OPEN', item: single(m[1]) };
   if ((m = RE.customerOpen.exec(t)) && !RE.notAPerson.test(t)) {
     const customer = cleanName(m[1]!);
     if (customer) return { intent: 'CUSTOMER_OPEN', customer };
   }
+  if ((m = RE.detailOpen.exec(t)) && !RE.notAPerson.test(t)) {
+    const who = cleanName(m[1]!);
+    if (who) return PERSONISH.test(m[1]!) ? { intent: 'CUSTOMER_OPEN', customer: who } : { intent: 'ITEM_OPEN', item: who };
+  }
 
   if (/^kis(?:ko| ko)\b.*\b(?:dena|dene)\b/.test(t) || RE.supplierDueAll.test(t)) return { intent: 'SUPPLIER_DUE' };
+  // "kitna udhaar hai wholesaler ka", "gupta traders ka hisaab kitna": a question with a supplier word in it
+  if (RE.supplierAsk.test(t) && (WHO.test(t) || /\bkitn[aie]\b/.test(t)) && /\b(?:udhaar|udhar|baaki|baki|dena|hisaab|kitn[aie])\b/.test(t) && !hasNumber(t)) {
+    const who = cleanName(strip(t, /\b(?:kitn[aie]|kya|kaun|kis|ko|ka|ki|ke|hai|hain|udhaar|udhar|baaki|baki|dena|dene|hisaab|total|kul|paisa|paise|rs|wholesaler|supplier|dukaandar)\b/g));
+    return { intent: 'SUPPLIER_DUE', ...(who ? { supplier: who } : {}) };
+  }
   if ((m = RE.supplierDue.exec(t))) {
     const supplier = /^(?:wholesaler|supplier|sab|dukaandar)$/.test(m[1]!) ? '' : cleanName(m[1]!);
     return { intent: 'SUPPLIER_DUE', ...(supplier ? { supplier } : {}) };
   }
-  if (RE.debtors.test(t)) return { intent: 'TOP_DEBTORS' };
-  if ((m = RE.supplierPaid.exec(t)) && !/\b(?:udhaar|udhar|salary|tankhwah|tankha|pagaar|kiraya|rent)\b/.test(t)) {
+  if (RE.debtors.test(t) && !RE.supplierAsk.test(t)) return { intent: 'TOP_DEBTORS' };
+  if ((m = RE.supplierPaid.exec(t) ?? RE.supplierPaidKa.exec(t)) && !/\b(?:udhaar|udhar|salary|tankhwah|tankha|pagaar|kiraya|rent)\b/.test(t)) {
     const toks = words(m[2]!);
     const at = toks.findIndex(isNumberWord);
     const n = at >= 0 ? readNumber(toks, at) : null;
-    const after = toks.slice(at + (n?.length ?? 0)).filter((w) => !/^(?:rs|cash|upi|online|ka|paise)$/.test(w));
+    const after = toks.slice(at + (n?.length ?? 0)).filter((w) => !/^(?:rs|cash|upi|online|ka|ke|se|mein|me|par|pe|paise|ka payment|kar)$/.test(w));
     const supplier = cleanName(m[1]!);
     // "Sharma ji ko 2 kilo cheeni diya" is goods, not money
     if (n && n.milli > 0 && !after.length && supplier) return { intent: 'SUPPLIER_PAID', supplier, amountPaise: Math.round(n.milli / 10) };
@@ -127,7 +146,8 @@ export function parseManage(t: string): Command | null {
 
   // ---- profit ----
   // "kiska kharid daam nahi likha hai" lists the items whose purchase price is still missing.
-  if (WHO.test(t) && /\bnahi\b/.test(t) && RE.missingCost.test(t) && !hasNumber(t)) return { intent: 'MISSING_COST' };
+  if ((WHO.test(t) || /\b(?:kahan|kaha|kis kis|missing|nahi daala|nahi dala|nahi likha)\b/.test(t)) && /\b(?:nahi|missing)\b/.test(t) && RE.missingCost.test(t) && !hasNumber(t))
+    return { intent: 'MISSING_COST' };
   if (RE.profitTop.test(t) && !hasNumber(t)) return { intent: 'PROFIT_TOP', period: periodOf(t) };
   // One item: the answer is the margin on the shelf right now, so no period is needed.
   if ((m = RE.itemProfit.exec(t)) && single(m[1]) && !RE.notAnItem.test(t) && !hasNumber(t)) return { intent: 'ITEM_PROFIT', item: single(m[1]) };
@@ -147,6 +167,7 @@ export function parseManage(t: string): Command | null {
     }
   }
   if ((m = RE.rename.exec(t)) && single(m[1]) && !WHO.test(m[2]!)) return { intent: 'RENAME_ITEM', item: single(m[1]), name: m[2]!.slice(0, 60) };
+  if ((m = RE.renameTo.exec(t)) && single(m[1]) && !WHO.test(m[2]!)) return { intent: 'RENAME_ITEM', item: single(m[1]), name: m[2]!.slice(0, 60) };
   if (!/\b(?:naya|nayi|new|bill)\b/.test(t) && (m = RE.removeItem.exec(t))) {
     const item = single(m[1] ?? m[2] ?? m[3] ?? m[4]);
     if (item && !counted(parseItemPhrases(item))) return { intent: 'REMOVE_ITEM', item };

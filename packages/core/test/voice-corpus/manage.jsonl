@@ -114,3 +114,89 @@
 {"id": "mg-9000", "lang": "hinglish", "text": "do kilo cheeni jodo", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
 {"id": "mg-9001", "lang": "hinglish", "text": "दो किलो चीनी जोड़ो", "intent": "ADD_TO_BILL", "lines": [{"item": "cheeni", "qty_milli": 2000}]}
 {"id": "mg-9002", "lang": "hinglish", "text": "jodo", "intent": "TOTAL"}
+{"id":"mg-0200","lang":"hinglish","text":"naya item dalo lays 20 rupaye","intent":"ADD_ITEM","price_paise":2000,"name":"lays"}
+{"id":"mg-0201","lang":"hinglish","text":"naya saman jodo colgate 55 rupaye","intent":"ADD_ITEM","price_paise":5500,"name":"colgate"}
+{"id":"mg-0202","lang":"hinglish","text":"item add karo bournvita 240 rupaye","intent":"ADD_ITEM","price_paise":24000,"name":"bournvita"}
+{"id":"mg-0203","lang":"hinglish","text":"naya item banao dettol sabun 45 rupaye","intent":"ADD_ITEM","price_paise":4500,"name":"dettol sabun"}
+{"id":"mg-0204","lang":"hi","text":"नया आइटम जोड़ो हल्दीराम भुजिया 50 रुपये","intent":"ADD_ITEM","price_paise":5000,"name":"haldiram bhujiyaa"}
+{"id":"mg-0205","lang":"hinglish","text":"add new item amul butter 60 rupaye","intent":"ADD_ITEM","price_paise":6000,"name":"amul butter"}
+{"id":"mg-0206","lang":"hinglish","text":"naya item good day biscuit 10 rupaye","intent":"ADD_ITEM","price_paise":1000,"name":"good day biscuit"}
+{"id":"mg-0207","lang":"hinglish","text":"cheeni ka rate 50 kar do","intent":"PRICE_CHANGE","item":"cheeni","price_paise":5000}
+{"id":"mg-0208","lang":"hinglish","text":"atta ka daam 45 kar do","intent":"PRICE_CHANGE","item":"atta-loose","price_paise":4500}
+{"id":"mg-0209","lang":"hinglish","text":"tel ka price 180 kar do","intent":"PRICE_CHANGE","item":"tel","price_paise":18000}
+{"id":"mg-0210","lang":"hinglish","text":"maggi 15 ka kar do","intent":"PRICE_CHANGE","item":"maggi","price_paise":1500}
+{"id":"mg-0211","lang":"hi","text":"चीनी का दाम 50 कर दो","intent":"PRICE_CHANGE","item":"cheeni","price_paise":5000}
+{"id":"mg-0212","lang":"hinglish","text":"parle g ab 12 ka hai","intent":"PRICE_CHANGE","item":"parle-g","price_paise":1200}
+{"id":"mg-0213","lang":"hinglish","text":"chawal ka naya rate 62","intent":"PRICE_CHANGE","item":"chawal","price_paise":6200}
+{"id":"mg-0214","lang":"hinglish","text":"doodh ka rate badhao 70 kar do","intent":"PRICE_CHANGE","item":"doodh","price_paise":7000}
+{"id":"mg-0215","lang":"hinglish","text":"kya kya mangwana hai","intent":"REORDER"}
+{"id":"mg-0216","lang":"hinglish","text":"order list dikhao","intent":"REORDER"}
+{"id":"mg-0217","lang":"hinglish","text":"kya khatam hone wala hai","intent":"STOCK_LIST","group":"finishing_soon"}
+{"id":"mg-0218","lang":"hinglish","text":"mangwane wali cheezein","intent":"REORDER"}
+{"id":"mg-0219","lang":"hi","text":"क्या मंगवाना है","intent":"REORDER"}
+{"id":"mg-0220","lang":"hinglish","text":"reorder list","intent":"REORDER"}
+{"id":"mg-0221","lang":"hinglish","text":"kaun sa saman mangana hai","intent":"REORDER"}
+{"id":"mg-0222","lang":"hinglish","text":"dukaan mein kitne ka maal pada hai","intent":"STOCK_VALUE"}
+{"id":"mg-0223","lang":"hinglish","text":"stock ki total value","intent":"STOCK_VALUE"}
+{"id":"mg-0224","lang":"hinglish","text":"maal ki keemat batao","intent":"STOCK_VALUE"}
+{"id":"mg-0225","lang":"hi","text":"स्टॉक की कुल कीमत","intent":"STOCK_VALUE"}
+{"id":"mg-0226","lang":"hinglish","text":"inventory value kitni hai","intent":"STOCK_VALUE"}
+{"id":"mg-0227","lang":"hinglish","text":"godam mein kitne ka maal hai","intent":"STOCK_VALUE"}
+{"id":"mg-0228","lang":"hinglish","text":"Verma ji ka hisaab kholo","intent":"CUSTOMER_OPEN","customer":"verma"}
+{"id":"mg-0229","lang":"hinglish","text":"Gupta aunty ka account dikhao","intent":"CUSTOMER_OPEN","customer":"gupta"}
+{"id":"mg-0230","lang":"hinglish","text":"sharma ji ki detail kholo","intent":"CUSTOMER_OPEN","customer":"sharma"}
+{"id":"mg-0231","lang":"hi","text":"वर्मा जी का खाता खोलो","intent":"CUSTOMER_OPEN","customer":"verma"}
+{"id":"mg-0232","lang":"hinglish","text":"gupta ka ledger dikhao","intent":"CUSTOMER_OPEN","customer":"gupta"}
+{"id":"mg-0233","lang":"hinglish","text":"sharma ji ka purana hisaab dikhao","intent":"CUSTOMER_OPEN","customer":"sharma"}
+{"id":"mg-0234","lang":"hinglish","text":"sabse zyada udhaar kiska","intent":"TOP_DEBTORS"}
+{"id":"mg-0235","lang":"hinglish","text":"udhaar wali list dikhao","intent":"TOP_DEBTORS"}
+{"id":"mg-0236","lang":"hinglish","text":"kitna udhaar baki hai total","intent":"TOP_DEBTORS"}
+{"id":"mg-0237","lang":"hi","text":"सबसे ज्यादा उधार किसका है","intent":"TOP_DEBTORS"}
+{"id":"mg-0238","lang":"hinglish","text":"top udhaar wale customer","intent":"TOP_DEBTORS"}
+{"id":"mg-0239","lang":"hinglish","text":"kaun kitna udhaar leke gaya","intent":"TOP_DEBTORS"}
+{"id":"mg-0240","lang":"hinglish","text":"stock update karna hai","intent":"STOCK_UPDATE"}
+{"id":"mg-0241","lang":"hinglish","text":"stock chadhao","intent":"STOCK_UPDATE"}
+{"id":"mg-0242","lang":"hinglish","text":"maal aaya hai stock update","intent":"STOCK_UPDATE"}
+{"id":"mg-0243","lang":"hi","text":"स्टॉक अपडेट करो","intent":"STOCK_UPDATE"}
+{"id":"mg-0244","lang":"hinglish","text":"stock theek karo","intent":"STOCK_UPDATE"}
+{"id":"mg-0245","lang":"hinglish","text":"Verma ji par kitna udhaar hai","intent":"CREDIT_BALANCE","customer":"verma"}
+{"id":"mg-0246","lang":"hinglish","text":"Gupta aunty ka balance kitna","intent":"CREDIT_BALANCE","customer":"gupta"}
+{"id":"mg-0247","lang":"hi","text":"वर्मा जी का कितना बाकी है","intent":"CREDIT_BALANCE","customer":"verma"}
+{"id":"mg-0248","lang":"hinglish","text":"gupta ka hisaab kitna bacha","intent":"CREDIT_BALANCE","customer":"gupta"}
+{"id":"mg-0249","lang":"hinglish","text":"sharma ji ka udhaar kitna hua","intent":"CREDIT_BALANCE","customer":"sharma"}
+{"id":"mg-0250","lang":"hinglish","text":"atta ka naam gehun atta rakho","intent":"RENAME_ITEM","item":"atta-loose","name":"gehun atta"}
+{"id":"mg-0251","lang":"hinglish","text":"maggi ko noodles naam do","intent":"RENAME_ITEM","item":"maggi","name":"noodles"}
+{"id":"mg-0252","lang":"hinglish","text":"tel ka naam sarson ka tel kar do","intent":"RENAME_ITEM","item":"tel","name":"sarson ka tel"}
+{"id":"mg-0253","lang":"hi","text":"मैगी का नाम नूडल्स रखो","intent":"RENAME_ITEM","item":"maggi","name":"noodles"}
+{"id":"mg-0254","lang":"hinglish","text":"chawal ka naam basmati chawal rakho","intent":"RENAME_ITEM","item":"chawal","name":"basmati chawal"}
+{"id":"mg-0255","lang":"hinglish","text":"wholesaler ka kitna baki hai","intent":"SUPPLIER_DUE"}
+{"id":"mg-0256","lang":"hinglish","text":"gupta traders ka hisaab kitna","intent":"SUPPLIER_DUE"}
+{"id":"mg-0257","lang":"hinglish","text":"supplier ko kitna dena baki hai","intent":"SUPPLIER_DUE"}
+{"id":"mg-0258","lang":"hi","text":"होलसेलर को कितना देना है","intent":"SUPPLIER_DUE"}
+{"id":"mg-0259","lang":"hinglish","text":"kitna udhaar hai wholesaler ka","intent":"SUPPLIER_DUE"}
+{"id":"mg-0260","lang":"hinglish","text":"wholesaler ko 3000 diye","intent":"SUPPLIER_PAID","amount_paise":300000}
+{"id":"mg-0261","lang":"hinglish","text":"supplier ko do hazar ka payment","intent":"SUPPLIER_PAID","amount_paise":200000}
+{"id":"mg-0262","lang":"hinglish","text":"gupta traders ko 1500 cash diya","intent":"SUPPLIER_PAID","amount_paise":150000}
+{"id":"mg-0263","lang":"hi","text":"होलसेलर को तीन हजार दिए","intent":"SUPPLIER_PAID","amount_paise":300000}
+{"id":"mg-0264","lang":"hinglish","text":"wholesaler ko 2500 upi se bheje","intent":"SUPPLIER_PAID","amount_paise":250000}
+{"id":"mg-0265","lang":"hinglish","text":"supplier ka 4000 chukta kar diya","intent":"SUPPLIER_PAID","amount_paise":400000}
+{"id":"mg-0266","lang":"hinglish","text":"cheeni ki detail kholo","intent":"ITEM_OPEN","item":"cheeni"}
+{"id":"mg-0267","lang":"hinglish","text":"maggi ka item kholo","intent":"ITEM_OPEN","item":"maggi"}
+{"id":"mg-0268","lang":"hinglish","text":"atta ka pura hisaab dikhao","intent":"ITEM_OPEN","item":"atta-loose"}
+{"id":"mg-0269","lang":"hi","text":"चीनी की डिटेल खोलो","intent":"ITEM_OPEN","item":"cheeni"}
+{"id":"mg-0270","lang":"hinglish","text":"tel ka record dikhao","intent":"ITEM_OPEN","item":"tel"}
+{"id":"mg-0271","lang":"hinglish","text":"chawal ka page kholo","intent":"ITEM_OPEN","item":"chawal"}
+{"id":"mg-0272","lang":"hinglish","text":"sabse zyada bikne wala saman","intent":"TOP_ITEMS","period":"30d"}
+{"id":"mg-0273","lang":"hinglish","text":"top selling items dikhao","intent":"TOP_ITEMS","period":"30d"}
+{"id":"mg-0274","lang":"hinglish","text":"is mahine sabse zyada kya bika","intent":"TOP_ITEMS","period":"this_month"}
+{"id":"mg-0275","lang":"hi","text":"सबसे ज्यादा क्या बिका","intent":"TOP_ITEMS","period":"30d"}
+{"id":"mg-0276","lang":"hinglish","text":"best seller kya hai","intent":"TOP_ITEMS","period":"30d"}
+{"id": "mg-0300", "lang": "hinglish", "text": "kis kis ka kharid rate nahi hai", "intent": "MISSING_COST"}
+{"id": "mg-0301", "lang": "hinglish", "text": "kharid rate kahan nahi daala", "intent": "MISSING_COST"}
+{"id": "mg-0302", "lang": "hi", "text": "किन आइटम का खरीद रेट नहीं है", "intent": "MISSING_COST"}
+{"id": "mg-0303", "lang": "hinglish", "text": "cost rate missing wale item", "intent": "MISSING_COST"}
+{"id": "mg-0304", "lang": "hinglish", "text": "naya khata kholo Rani devi", "intent": "CUSTOMER_ADD", "name": "rani devi"}
+{"id": "mg-0305", "lang": "hinglish", "text": "customer Mohan ji jodo", "intent": "CUSTOMER_ADD", "name": "mohan"}
+{"id": "mg-0306", "lang": "hinglish", "text": "naya customer banao Salim bhai", "intent": "CUSTOMER_ADD", "name": "salim bhai"}
+{"id": "mg-0307", "lang": "hi", "text": "नया खाता खोलो राधा देवी", "intent": "CUSTOMER_ADD", "name": "raadhaa devee"}
+{"id": "mg-0308", "lang": "hinglish", "text": "customer add karo Pappu 9876543210", "intent": "CUSTOMER_ADD", "name": "pappu"}

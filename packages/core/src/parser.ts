@@ -281,19 +281,21 @@ export function periodOf(t: string): Period {
 }
 
 const RE = {
-  confirm: /^(haan|han|ha|haa|haanji|hanji|ji haan|yes|yeah|ok|okay|thik hai|theek hai|sahi hai|sahi|kar do|karo|confirm|done|bilkul|haan ji)$/,
-  deny: /^(nahi|nahin|na|naa|no|nope|cancel|ruko|ruk|mat karo|mat|rehne do|rahne do|stop)$/,
-  undo: /\b(galat|undo|galti|ulta karo|pichla hatao|wapas karo|vapas karo)\b/,
-  help: /\b(kya bol sakta|kya bolun|kya bolu|help|madad|sahayata|what can i say)\b/,
+  // "haan", and the natural ways it is padded: "haan sahi hai", "ji bilkul", "yes kar do"
+  confirm: /^(?:haan|han|ha|haa|haanji|hanji|ji|yes|yeah|ok|okay|thik|theek|sahi|bilkul|confirm|done|kar do|karo)(?:\s+(?:ji|haan|han|hai|bilkul|sahi|thik|theek|kar do|karo|ho gaya|yes|done))*$/,
+  // "nahi" padded the same way: "nahi rehne do", "na bhai mat karo", "abhi nahi"
+  deny: /^(?:nahi|nahin|na|naa|no|nope|cancel|ruko|ruk|mat|rehne|rahne|stop|abhi)(?:\s+(?:nahi|nahin|na|naa|no|bhai|ji|do|karo|kar do|mat|rehne do|rahne do|stop|abhi|zarurat|chahiye))*$/,
+  undo: /\b(galat|undo|galti|ulta karo|pichla hatao|pichla cancel|last entry|last wala hatao|abhi wala hatao|wapas karo|vapas karo)\b/,
+  help: /\b(kya bol sakta|kya bol sakte|kya kya bol|kya bolun|kya bolu|kaise bolu|kaise bolun|help|madad|sahayata|what can i say)\b/,
   complete: /\b(complete|bas itna|bas itnaa|bas|ho gaya|ho gya|hogaya|thats all|that is all|bill banao|bill bana do|bill khatam|finish|checkout|khatam)\b/,
   total: /\b(total|kitna paisa hua|kitne paise hue|kitna paisa|kitne paise|kitna hua|kitne hue|kitna huwa|kitna ho gaya|kul|jod|jodo|what is the total|whats the total)\b/,
-  hold: /\b(rok do|roko|rok|hold|baad mein|side mein rakho|ruko bill)\b/,
-  resume: /\b(kholo|khol do|resume|wapas lao|vapas lao|open)\b/,
-  clear: /\b(bill cancel|cancel bill|clear bill|bill clear|bill hatao|naya bill|new bill|bill mitao|sab hatao)\b/,
-  credit: /\b(khaate|khate|khata|khaata|udhaar|udhar|udhari|account|credit|likh lo|likh do)\b/,
+  hold: /\b(rok do|roko|rok|hold|pause|baad mein|side mein rakho|ruko bill|bill rakh do|bill rakho)\b/,
+  resume: /\b(kholo|khol do|resume|wapas lao|vapas lao|open|nikalo|nikal do|dikhao|dikha do|lao|laao)\b/,
+  clear: /\b(bill cancel|cancel bill|clear bill|bill clear|bill hatao|naya bill|new bill|bill mitao|bill mita|bill khali|bill khaali|bill khaalee|khali karo|khaalee karo|sab hatao)\b/,
+  credit: /\b(khaate|khate|khata|khaata|udhaar|udhar|udhari|account|credit(?! card)|likh lo|likh do)\b/,
   cash: /\bcash\b/,
   upi: /\bupi\b|\bqr\b|\bscan\b|\bonline\b/,
-  card: /\b(card|kard)\b/,
+  card: /\b(card|kard|swipe)\b/,
   stockCheck: /\bkitn[aie] (?!.*\b(?:bika|hua|udhaar|udhar|baaki|baki)\b).*\bbach[aie]\b|\b(kitna bacha|kitne bache|kitna hai stock|stock kitna|kitna stock|kitni bachi|how much .* left|how many .* left|bacha hai|bache hai|bachi hai)\b/,
   // "cheeni kitni hai", "cheeni ka stock", "cheeni hai kya". "Sharma ji ka kitna hai" is udhaar, "ka rate kitna hai" a price.
   stockAsk: /^(?!.*\b(?:rate|bhav|daam|dam|price|total|bill|baaki|baki|udhaar|udhar|khaate|khata|ji|bhai|aunty|hua|hue|bika|bikri|kamaya|paisa|paise|aaya|aaj)\b)(?:(.+?)(?<! k[aie]) kitn[aie] (?:hai|hain|pada hai|padi hai)|kitn[aie] (.+?) (?:hai|hain)|(.+?) k[aie] stock(?: batao| dikhao| hai| kya hai)?|(.+?) hai kya)(?: dukaan mein| dukan mein| stock mein| abhi)?$/,
@@ -303,9 +305,9 @@ const RE = {
   // goods put into stock without "aaya": "stock mein 10 kilo cheeni jodo", "cheeni ka stock 10 kilo badhao"
   stockAdd: /\bstock mein\b.*\b(jodo|jod do|add|daalo|dalo|daal do|dal do|badhao|badha do|rakho)\b|\b(jodo|jod do|add|daalo|dalo|daal do|dal do) .*\bstock mein\b|\bstock\b.*\b(badhao|badha do|badha)\b/,
   soldOut: /^(?!.*\b(?:bill|list|kya|sab)\b)(.+?) (?:khatam|finish)(?: (?:ho gaya|ho gayi|ho gaye|hai|ho gya))?$/,
-  stockUpdate: /\b(stock update|stock report|stock ki report|stock batao|stock dikhao|aaj ka stock|poora stock|pura stock)\b/,
-  reorder: /\b(kya mangwana|kya mangana|kya mangaana|reorder|what to order|order list|kya lana hai|kya khatam)\b/,
-  topItems: /\b(sabse zyada|sabse jyada|sabse jada|best sell|top item|top selling|sabse adhik)\b/,
+  stockUpdate: /\b(stock update|stock report|stock ki report|stock batao|stock dikhao|stock chadhao|stock theek|stock sahi|aaj ka stock|poora stock|pura stock)\b/,
+  reorder: /\b(kya mangwana|kya mangana|kya mangaana|mangwane wali|mangane wali|saman mangana|saman mangwana|reorder|what to order|order list|kya lana hai|kya khatam)\b/,
+  topItems: /\b(sabse zyada|sabse jyada|sabse jada|best sell\w*|top item|top selling|sabse adhik)\b/,
   report: /\b(kitna bika|kitni bikri|bikri|sale|sales|munafa|munaafa|profit|faayda|fayda|kamai|kamaai|hisaab|hisab|galla|kitna kamaya|kitna aaya|kitne bill|bill bane)\b/,
   expense: /\b(bijli|light bill|electricity|kiraya|kiraaya|rent|salary|tankhwah|tankha|pagaar|mazdoori|majdoori|mazduri|chai|chaay|nashta|transport|bhada|bhaada|auto|tempo|petrol|diesel|repair|marammat|safai|safaai|internet|wifi|recharge|kharcha|kharch|expense)\b/,
   // longer phrases first, so "maal aaya 10 kg cheeni" matches as a whole; Devanagari arrives as aayaa / aaee / aae
@@ -323,7 +325,7 @@ const RE = {
   /** the other way money coming in is said: "sharma ji se 200 mile". Goods, which name a unit, are not money. */
   paidFrom: /^(.+?)\s+se\b.*?\b(?:mile|mila|mili|mil gaye|mil gaya|mil gayi)\b/,
   goods: /\b(?:kg|g|l|ml|pcs|peti|bora|box|packet|dozen|thaili|bottle)\b/,
-  balance: /^(.+?)\s+(?:ka|ki|ke|has|owes)?\s*(?:kitna|kitne|how much)\s*(?:baaki|baki|bakaya|udhaar|udhar|owe|due|hai|dena)/,
+  balance: /^(.+?)\s+(?:ka|ki|ke|has|owes)?\s*(?:kitna|kitne|how much)\s*(?:baaki|baki|bakaya|udhaar|udhar|owe|due|hai|dena)|^(.+?) k[aie] (?:balance|udhaar|udhar|hisaab|baaki|baki) kitn[aie]\b/,
   /** "aaj ka munafa kitna hai" reads like a name + balance or an item + stock, but it asks about the shop's own takings */
   shopTakings: /\b(?:munafa|munaafa|munafaa|munaffa|fayda|faayda|faida|faaida|profit|margin|bachat|bikri|kamai|kamaai|galla|dhanda)\b/,
   setQty: /(?<!\badd )\bkaro$/,
@@ -332,6 +334,8 @@ const RE = {
 export function cleanName(s: string): string {
   return s
     .replace(/\b(ka|ki|ke|ko|ne|mein|me|main|ji|jee|on|in|the|of|account|khaate|khate|khata|khaata|udhaar|udhar|likh|lo|do|karo|daalo|dalo)\b/g, ' ')
+    // words that are never a customer's name: "khaate mein daal do", "baad mein denge"
+    .replace(/\b(daal|dal|daalna|baad|denge|dega|degi|dunga|credit|jodo|jod|kar|kr|de|dena|diya|diye|hai|wala|wali|bill|is|us|ye|yeh|wo|woh)\b/g, ' ')
     .replace(/\b(rs|cash|upi)\b/g, ' ')
     .replace(/\d+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -368,8 +372,9 @@ function parseOne(t: string): Command[] {
     if (name && amt) return [{ intent: 'CREDIT_PAYMENT', customer: name, amountPaise: amt }];
   }
   const bal = RE.balance.exec(t);
-  if (bal && !RE.stockCheck.test(t) && !RE.stockAsk.test(t) && !RE.shopTakings.test(bal[1]!)) {
-    const name = cleanName(bal[1]!);
+  const aboutKhata = /\b(udhaar|udhar|balance|hisaab|khata|khaata|baaki|baki)\b/.test(t);
+  if (bal && (aboutKhata || (!RE.stockCheck.test(t) && !RE.stockAsk.test(t))) && !RE.shopTakings.test(bal[1] ?? bal[2]!)) {
+    const name = cleanName(bal[1] ?? bal[2]!);
     if (name) return [{ intent: 'CREDIT_BALANCE', customer: name }];
   }
 
@@ -390,7 +395,7 @@ function parseOne(t: string): Command[] {
   const out = RE.soldOut.exec(t);
   if (out && !t.split(' ').some(isNumberWord)) return [{ intent: 'STOCK_COUNT', items: [{ query: out[1]!, qty: { milli: 0 } }] }];
   if (RE.reorder.test(t)) return [{ intent: 'REORDER' }];
-  if (RE.topItems.test(t)) return [{ intent: 'TOP_ITEMS', period: /\b(aaj|today)\b/.test(t) ? 'today' : periodOrDefault(t, '30d') }];
+  if (RE.topItems.test(t) && !/\b(udhaar|udhar|baaki|baki|debtor)\b/.test(t)) return [{ intent: 'TOP_ITEMS', period: /\b(aaj|today)\b/.test(t) ? 'today' : periodOrDefault(t, '30d') }];
   const ask = RE.stockAsk.exec(t);
   const asked = ask && (ask[1] ?? ask[2] ?? ask[3] ?? ask[4]);
   if (asked && !t.split(' ').some(isNumberWord) && !RE.shopTakings.test(asked)) return [{ intent: 'STOCK_CHECK', item: stripWords(asked, /\b(abhi|bach[aie]|pad[aie]|dukaan mein|ka|ki|ke)\b/g) }];
@@ -400,7 +405,7 @@ function parseOne(t: string): Command[] {
   }
 
   if (RE.addItem.test(t)) {
-    const rest = stripWords(stripWords(t, RE.addItem), /\b(jodo|jod do|add|banao|bana do|karo|likho)\b/g);
+    const rest = stripWords(stripWords(t, RE.addItem), /\b(jodo|jod do|add|daalo|dalo|daal do|dal do|banao|bana do|karo|likho|likh do|new)\b/g);
     const priceM = /(\d+(?:\.\d+)?)\s*rs\b|\brs\s*(\d+(?:\.\d+)?)/.exec(rest);
     const pricePaise = priceM ? Math.round(Number(priceM[1] ?? priceM[2]) * 100) : amountIn(rest);
     const qtyM = /(\d+)\s*(pcs|kg|l|peti|box)\b/.exec(rest);
@@ -455,7 +460,8 @@ function parseOne(t: string): Command[] {
     if (items.length) return [{ intent: 'STOCK_ADJUST', items, reason }];
   }
 
-  if (RE.stockIn.test(t)) {
+  // "do maggi wapas aa gaye" is a customer return, not goods arriving from the wholesaler
+  if (RE.stockIn.test(t) && !(RE.returned.test(t) && !/\b(maal|stock|wholesaler|supplier)\b/.test(t))) {
     const m = RE.stockIn.exec(t)!;
     const before = t.slice(0, m.index).trim();
     const after = t.slice(m.index + m[0].length).trim();
@@ -493,7 +499,7 @@ function parseOne(t: string): Command[] {
     if (items.length) return [{ intent: 'STOCK_IN', items, ...(unitCost ? { unitCost } : {}) }];
   }
 
-  if (RE.returned.test(t) && !RE.undo.test(t.replace(RE.returned, ''))) {
+  if (RE.returned.test(t) && !RE.undo.test(t.replace(RE.returned, '')) && !(RE.resume.test(t) && /\bbill\b/.test(t))) {
     const rest = stripWords(t, RE.returned).replace(/\b(kiya|kiye|kar|liya|liye|aaya|aaye|hai)\b/g, ' ');
     const items = parseItemPhrases(rest);
     if (items.length) return [{ intent: 'RETURN', items }];
@@ -512,7 +518,7 @@ function parseOne(t: string): Command[] {
     return [{ intent: 'PAY_CASH', ...(amt ? { tenderedPaise: amt } : {}) }];
   }
 
-  if (RE.hold.test(t) && /\bbill\b|^rok|^hold/.test(t)) {
+  if (RE.hold.test(t) && /\bbill\b|^rok|^hold/.test(t) && !/\b(wala bill|hua bill|kholo|khol do|dikhao|nikalo|lao|resume)\b/.test(t)) {
     const label = cleanName(stripWords(t, RE.hold).replace(/\b(bill|wala|wali)\b/g, ' '));
     return [{ intent: 'HOLD_BILL', ...(label ? { label } : {}) }];
   }
@@ -538,13 +544,29 @@ function parseOne(t: string): Command[] {
     if (item) return [{ intent: 'REMOVE_LINE', item }];
   }
 
+  // "... is bill mein" / "... abhi ke liye" makes a price change a one-bill price
+  const forThisBill = /\s+(?:is bill (?:mein|me|ke liye)|abhi ke liye|sirf is bill)$/.exec(t);
+  if (forThisBill) {
+    const head = t.slice(0, forThisBill.index).trim();
+    const pm = /^(.+?)\s+k[aie]\s*(?:price|daam|dam|rate|mrp)\s+(\d+(?:\.\d+)?)\s*(?:rs)?\s*(?:kar do|karo)?$/.exec(head) ?? /^(.+?)\s+(\d+(?:\.\d+)?)\s*(?:rs\s*)?(?:ka|ki|ke)\s+(?:kar do|karo|lagao)$/.exec(head);
+    if (pm) {
+      const item = cleanName(pm[1]!);
+      if (item) return [{ intent: 'CUSTOM_PRICE', item, pricePaise: Math.round(Number(pm[2]) * 100) }];
+    }
+  }
   // "doodh 68 ka kar do" → price change; "chawal 58 lagao" → custom price for this bill
-  const priceM = /^(.+?)\s+(\d+(?:\.\d+)?)\s*(rs\s*)?(ka|ki|ke)\s+karo$/.exec(t) ?? /^(.+?)\s+(?:ka|ki|ke)?\s*(?:price|daam|dam|rate|mrp)\s+(\d+(?:\.\d+)?)\s*(rs)?\s*(karo)?$/.exec(t);
+  const priceM =
+    /^(.+?)\s+(\d+(?:\.\d+)?)\s*(rs\s*)?(ka|ki|ke)\s+karo$/.exec(t) ??
+    /^(.+?)\s+(?:ka|ki|ke)?\s*(?:price|daam|dam|rate|mrp)\s+(\d+(?:\.\d+)?)\s*(rs)?\s*(karo)?$/.exec(t) ??
+    /^(.+?)\s+ab\s+(\d+(?:\.\d+)?)\s*(rs\s*)?k[aie]\s+(hai|hoga|lagega)$/.exec(t) ??
+    /^(.+?)\s+k[aie]\s+(?:price|daam|dam|rate|mrp)\s+(?:badhao|badha do|kam karo|ghatao|badal do|badlo)\s+(\d+(?:\.\d+)?)\s*(rs)?\s*(?:kar do|karo)?$/.exec(t);
   if (priceM) {
     const item = cleanName(priceM[1]!);
     if (item) return [{ intent: 'PRICE_CHANGE', item, pricePaise: Math.round(Number(priceM[2]) * 100) }];
   }
-  const customM = /^(.+?)\s+(\d+(?:\.\d+)?)\s*(rs\s*)?(lagao|laga do|lagado|ke bhav|ke rate|rate)$/.exec(t) ?? /^(.+?)\s+at\s+(\d+(?:\.\d+)?)\s*(rs)?$/.exec(t);
+  const customM =
+    /^(.+?)\s+(\d+(?:\.\d+)?)\s*(?:rs\s*|rupaye\s*|rupay\s*)?(?:kilo\s*|kg\s*|litre\s*|liter\s*|l\s*)?(lagao|laga do|lagado|lagana|lagane|ke bhav|ke rate|rate)$/.exec(t) ??
+    /^(.+?)\s+at\s+(\d+(?:\.\d+)?)\s*(rs)?$/.exec(t);
   if (customM) {
     const item = cleanName(customM[1]!);
     if (item) return [{ intent: 'CUSTOM_PRICE', item, pricePaise: Math.round(Number(customM[2]) * 100) }];
@@ -603,6 +625,7 @@ function splitPayment(t: string): { before: string; pay: Command } | null {
 export function parseCommand(raw: string): ParseResult {
   const normalized = normalise(String(raw ?? '').slice(0, MAX_INPUT));
   let t = normalized.replace(/\s*,\s*$/, '').trim();
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(?:rs\s*)?ka\s+(lagao|laga do|lagado)\b/g, '$1 $2');
   const commands: Command[] = [];
 
   if (/\b(payment|pay)\b.*\b(nahi|mat)\b/.test(t)) return { normalized, commands: [{ intent: 'DENY' }], confidence: 0.8 };
@@ -621,7 +644,7 @@ export function parseCommand(raw: string): ParseResult {
   const tail = /(?:^|\s)(complete(?:\s+karo)?|bas itna|bill banao|bill bana do|ho gaya)$/.exec(t);
   let completeAfter = false;
   // "doodh kharab ho gaya", "doodh khatam ho gaya" are about the goods, not "finish the bill"
-  const aboutGoods = tail?.[1] === 'ho gaya' && (RE.adjust.test(t) || RE.soldOut.test(t));
+  const aboutGoods = tail?.[1] === 'ho gaya' && (RE.adjust.test(t) || RE.soldOut.test(t) || RE.undo.test(t));
   if (tail && tail.index > 0 && !aboutGoods) {
     completeAfter = true;
     t = t.slice(0, tail.index).replace(/\s*,\s*$/, '').trim();
