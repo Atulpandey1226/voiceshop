@@ -79,6 +79,8 @@ input:disabled { opacity: .6; }
 .list-row:has(+ .list-row) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .list-row + .list-row { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; margin-top: -12px; } .screen section > .list-row + .list-row { margin-top: -8px; }
 .list-row:hover { background: color-mix(in srgb, var(--soft) 45%, var(--card)); }
+.list-row.on { border-color: var(--brand); background: color-mix(in srgb, var(--soft) 60%, var(--card)); }
+.list-row:disabled { opacity: .55; }
 .right { text-align: right; flex: none; } .chev { color: var(--muted); font-size: 1.3rem; line-height: 1; }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .line:last-child { border-bottom: 0; }
 .line > :last-child { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .line > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }

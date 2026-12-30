@@ -3,8 +3,9 @@ import { api } from '../api';
 import type { Me } from '../App';
 import SupplierBills from './SupplierBills';
 import { Button, ErrorText, Field, Modal, PinPad, qtyText, rs, toPaise, useAction, useAsync } from '../ui';
+import { asrModelCached, engineChoices, getEngineId, setEngineId, type EngineId } from '../voice';
 
-type Section = null | 'shop' | 'bills' | 'purchases' | 'expenses' | 'staff' | 'devices' | 'audit' | 'data';
+type Section = null | 'shop' | 'bills' | 'purchases' | 'expenses' | 'staff' | 'devices' | 'audit' | 'data' | 'voice';
 
 export default function More({ me, reload, switchShop, onLogout }: { me: Me; reload: () => void; switchShop: (id: string | null) => void; onLogout: () => void }) {
   const [sec, setSec] = useState<Section>(null);
@@ -16,6 +17,7 @@ export default function More({ me, reload, switchShop, onLogout }: { me: Me; rel
     ['expenses', 'Kharcha', true],
     ['shop', 'Dukaan settings', s.permissions.includes('shop.edit') || owner],
     ['staff', 'Staff', owner],
+    ['voice', 'Aawaz (mic) settings', true],
     ['devices', 'Mere devices', true],
     ['audit', 'Activity log', s.permissions.includes('audit.view')],
     ['data', 'Data export / account', owner],
@@ -41,6 +43,7 @@ export default function More({ me, reload, switchShop, onLogout }: { me: Me; rel
       {sec === 'purchases' && <SupplierBills />}
       {sec === 'expenses' && <Expenses />}
       {sec === 'staff' && <Staff />}
+      {sec === 'voice' && <VoiceSettings />}
       {sec === 'devices' && <Devices me={me} />}
       {sec === 'audit' && <Audit />}
       {sec === 'data' && <DataSection />}
@@ -295,6 +298,51 @@ function Audit() {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Which recogniser hears the shop. Offline is a real choice here, not a preference: when the
+ * line drops, the browser's recogniser stops working and TinyASR does not.
+ */
+function VoiceSettings() {
+  const [id, setId] = useState<EngineId>(getEngineId());
+  const cached = useAsync(() => asrModelCached('hi'), []);
+  const choices = engineChoices();
+  const pick = (next: EngineId) => {
+    setEngineId(next);
+    setId(next);
+  };
+  return (
+    <>
+      <h3>Mic kaise sune</h3>
+      {choices.map((c) => (
+        <button
+          key={c.id}
+          className={`list-row${id === c.id ? ' on' : ''}`}
+          disabled={!c.available}
+          onClick={() => pick(c.id)}
+        >
+          <span>
+            {c.label}
+            {id === c.id && ' ✓'}
+            <br />
+            <span className="muted small">{c.available ? c.hint : 'Is browser mein nahi chalta.'}</span>
+          </span>
+        </button>
+      ))}
+      {id === 'tinyasr' && (
+        <p className="muted small">
+          {cached.data
+            ? 'Model is phone par save hai. Ab bina internet ke bhi mic chalega.'
+            : 'Pehli baar mic dabane par ~32 MB download hoga (Hindi, Marathi, Urdu). Wi-Fi par karein to behtar.'}
+        </p>
+      )}
+      <p className="muted small">
+        Offline mein aawaz is phone se bahar nahi jaati. Samajhne ke liye AI tab bhi internet maangta hai, par
+        bina AI ke bhi bill ban jaata hai.
+      </p>
+    </>
   );
 }
 
